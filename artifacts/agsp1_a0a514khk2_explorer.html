@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgSp1 (A0A514KHK2) Bottle-Brush &amp; Repeat Explorer</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0 select-none">
+  <div class="py-2 space-y-2.5 min-w-0">
+    <!-- Single Compact Control Row -->
+    <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 pb-2 border-b border-[var(--card-border)] text-xs">
+      <div class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap min-w-0">
+        <span class="font-semibold text-[var(--foreground)] mr-1">AgSp1 (14,089 aa):</span>
+        <button data-preset="1,2600" class="preset-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] font-medium">NTD + Hyper-T/S Zone</button>
+        <button data-preset="2100,4600" class="preset-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">Array 1 (129-aa Repeats)</button>
+        <button data-preset="7800,10400" class="preset-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">Array 2 (113-aa + 5k IDR)</button>
+        <button data-preset="12400,14089" class="preset-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">C-Term + CTD Cap</button>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <label class="text-[var(--muted-foreground)] flex items-center gap-1.5">
+          Overlay
+          <select id="overlayMode" class="bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] rounded px-1.5 py-0.5 text-xs">
+            <option value="BOTH">O-Glycan (T+S) &amp; P+G</option>
+            <option value="TS">T+S O-Glycan Acceptors (2,401)</option>
+            <option value="PG">P+G Elastomeric Bias (5,857)</option>
+            <option value="IDR">Disorder (60) &amp; Bias (129)</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <!-- Track 1: Full 14,089 aa Overview + T+S% & P+G% Composition Curves -->
+    <div class="space-y-1">
+      <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+        <span>Full Polypeptide (1 – 14,089 aa · 1.38 MDa core) + T+S% &amp; P+G% Curves — <span class="underline decoration-dotted">drag to pan</span></span>
+        <span id="windowReadout" class="font-mono tabular-nums text-[var(--foreground)]">Window: 1 – 2,600 aa</span>
+      </div>
+      <canvas id="overviewCanvas" class="w-full block rounded border border-[var(--card-border)] cursor-ew-resize" height="72"></canvas>
+    </div>
+
+    <!-- Track 2: Zoomed Bottle-Brush Tandem Repeats + Folded NTD/CTD Caps -->
+    <div class="space-y-1">
+      <canvas id="zoomCanvas" class="w-full block rounded border border-[var(--card-border)] cursor-pointer" height="142"></canvas>
+    </div>
+
+    <!-- Legend + Live Inspector -->
+    <div class="pt-1.5 border-t border-[var(--card-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+      <div id="inspector" class="min-w-0 truncate text-[var(--foreground)]">
+        <span class="font-semibold">Hover or click any repeat or domain:</span>
+        <span class="text-[var(--muted-foreground)]"> 98.6% unstructured bottle-brush (93 repeats · 2,401 T+S O-glycan sites · 5,857 P+G) · only 1.4% folded (NTD + CTD)</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 shrink-0 text-xs text-[var(--muted-foreground)]">
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#3b82f6"></span>NTD/CTD</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#10b981"></span>129-aa Rpt</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#8b5cf6"></span>113-aa Rpt</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#ec4899"></span>O-Glycan T+S</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#f59e0b"></span>IDR/Bias</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DATA = {"len": 14089, "mw": 1382951, "signal": [1, 21], "domains": [{"s": 41, "e": 156, "n": "Spidroin N-terminal (IPR031913)"}, {"s": 13988, "e": 14065, "n": "Spidroin C-terminal (IPR021001)"}], "repeats": [{"i": 1, "s": 2177, "e": 2279, "ts": 16, "pg": 44}, {"i": 2, "s": 2280, "e": 2393, "ts": 19, "pg": 49}, {"i": 3, "s": 2394, "e": 2522, "ts": 21, "pg": 59}, {"i": 4, "s": 2523, "e": 2651, "ts": 21, "pg": 59}, {"i": 5, "s": 2652, "e": 2780, "ts": 21, "pg": 59}, {"i": 6, "s": 2781, "e": 2909, "ts": 21, "pg": 59}, {"i": 7, "s": 2910, "e": 3038, "ts": 21, "pg": 59}, {"i": 8, "s": 3039, "e": 3167, "ts": 21, "pg": 59}, {"i": 9, "s": 3168, "e": 3296, "ts": 21, "pg": 59}, {"i": 10, "s": 3297, "e": 3425, "ts": 21, "pg": 59}, {"i": 11, "s": 3426, "e": 3554, "ts": 21, "pg": 59}, {"i": 12, "s": 3555, "e": 3683, "ts": 21, "pg": 59}, {"i": 13, "s": 3684, "e": 3812, "ts": 21, "pg": 59}, {"i": 14, "s": 3813, "e": 3941, "ts": 21, "pg": 59}, {"i": 15, "s": 3942, "e": 4070, "ts": 21, "pg": 59}, {"i": 16, "s": 4071, "e": 4199, "ts": 21, "pg": 58}, {"i": 17, "s": 4200, "e": 4328, "ts": 21, "pg": 59}, {"i": 18, "s": 4329, "e": 4457, "ts": 21, "pg": 59}, {"i": 19, "s": 4458, "e": 4586, "ts": 21, "pg": 59}, {"i": 20, "s": 4587, "e": 4715, "ts": 21, "pg": 59}, {"i": 21, "s": 4716, "e": 4844, "ts": 21, "pg": 59}, {"i": 22, "s": 4845, "e": 4973, "ts": 21, "pg": 59}, {"i": 23, "s": 4974, "e": 5102, "ts": 21, "pg": 59}, {"i": 24, "s": 5103, "e": 5231, "ts": 21, "pg": 59}, {"i": 25, "s": 5232, "e": 5360, "ts": 21, "pg": 58}, {"i": 26, "s": 5361, "e": 5489, "ts": 21, "pg": 59}, {"i": 27, "s": 5490, "e": 5618, "ts": 21, "pg": 59}, {"i": 28, "s": 5619, "e": 5747, "ts": 21, "pg": 59}, {"i": 29, "s": 5748, "e": 5876, "ts": 21, "pg": 59}, {"i": 30, "s": 5877, "e": 6005, "ts": 21, "pg": 59}, {"i": 31, "s": 6006, "e": 6134, "ts": 21, "pg": 59}, {"i": 32, "s": 6135, "e": 6263, "ts": 21, "pg": 59}, {"i": 33, "s": 6264, "e": 6392, "ts": 21, "pg": 59}, {"i": 34, "s": 6393, "e": 6521, "ts": 21, "pg": 59}, {"i": 35, "s": 6522, "e": 6650, "ts": 21, "pg": 59}, {"i": 36, "s": 6651, "e": 6779, "ts": 21, "pg": 59}, {"i": 37, "s": 6780, "e": 6908, "ts": 21, "pg": 58}, {"i": 38, "s": 6909, "e": 7037, "ts": 21, "pg": 59}, {"i": 39, "s": 7038, "e": 7166, "ts": 21, "pg": 59}, {"i": 40, "s": 7167, "e": 7295, "ts": 21, "pg": 59}, {"i": 41, "s": 7296, "e": 7424, "ts": 21, "pg": 59}, {"i": 42, "s": 7425, "e": 7553, "ts": 21, "pg": 59}, {"i": 43, "s": 7554, "e": 7682, "ts": 21, "pg": 59}, {"i": 44, "s": 7683, "e": 7811, "ts": 21, "pg": 59}, {"i": 45, "s": 7812, "e": 7940, "ts": 21, "pg": 58}, {"i": 46, "s": 7941, "e": 8066, "ts": 21, "pg": 57}, {"i": 47, "s": 8067, "e": 8179, "ts": 19, "pg": 50}, {"i": 48, "s": 8180, "e": 8299, "ts": 25, "pg": 45}, {"i": 49, "s": 8300, "e": 8412, "ts": 19, "pg": 50}, {"i": 50, "s": 8413, "e": 8525, "ts": 19, "pg": 50}, {"i": 51, "s": 8526, "e": 8638, "ts": 19, "pg": 50}, {"i": 52, "s": 8639, "e": 8751, "ts": 19, "pg": 50}, {"i": 53, "s": 8752, "e": 8864, "ts": 19, "pg": 50}, {"i": 54, "s": 8865, "e": 8977, "ts": 19, "pg": 50}, {"i": 55, "s": 8978, "e": 9090, "ts": 19, "pg": 50}, {"i": 56, "s": 9091, "e": 9203, "ts": 19, "pg": 50}, {"i": 57, "s": 9204, "e": 9316, "ts": 19, "pg": 50}, {"i": 58, "s": 9317, "e": 9429, "ts": 19, "pg": 50}, {"i": 59, "s": 9430, "e": 9542, "ts": 19, "pg": 50}, {"i": 60, "s": 9543, "e": 9655, "ts": 19, "pg": 50}, {"i": 61, "s": 9656, "e": 9768, "ts": 19, "pg": 50}, {"i": 62, "s": 9769, "e": 9881, "ts": 19, "pg": 50}, {"i": 63, "s": 9882, "e": 9994, "ts": 19, "pg": 50}, {"i": 64, "s": 9995, "e": 10107, "ts": 19, "pg": 50}, {"i": 65, "s": 10108, "e": 10220, "ts": 19, "pg": 50}, {"i": 66, "s": 10221, "e": 10333, "ts": 19, "pg": 50}, {"i": 67, "s": 10334, "e": 10446, "ts": 19, "pg": 50}, {"i": 68, "s": 10447, "e": 10559, "ts": 19, "pg": 50}, {"i": 69, "s": 10560, "e": 10672, "ts": 19, "pg": 50}, {"i": 70, "s": 10673, "e": 10785, "ts": 19, "pg": 50}, {"i": 71, "s": 10786, "e": 10898, "ts": 19, "pg": 50}, {"i": 72, "s": 10899, "e": 11011, "ts": 19, "pg": 50}, {"i": 73, "s": 11012, "e": 11124, "ts": 19, "pg": 50}, {"i": 74, "s": 11125, "e": 11237, "ts": 19, "pg": 50}, {"i": 75, "s": 11238, "e": 11350, "ts": 19, "pg": 50}, {"i": 76, "s": 11351, "e": 11463, "ts": 19, "pg": 50}, {"i": 77, "s": 11464, "e": 11576, "ts": 19, "pg": 50}, {"i": 78, "s": 11577, "e": 11689, "ts": 19, "pg": 50}, {"i": 79, "s": 11690, "e": 11802, "ts": 19, "pg": 50}, {"i": 80, "s": 11803, "e": 11915, "ts": 19, "pg": 50}, {"i": 81, "s": 11916, "e": 12028, "ts": 19, "pg": 50}, {"i": 82, "s": 12029, "e": 12141, "ts": 19, "pg": 50}, {"i": 83, "s": 12142, "e": 12254, "ts": 19, "pg": 50}, {"i": 84, "s": 12255, "e": 12367, "ts": 19, "pg": 50}, {"i": 85, "s": 12368, "e": 12480, "ts": 19, "pg": 50}, {"i": 86, "s": 12481, "e": 12593, "ts": 19, "pg": 50}, {"i": 87, "s": 12594, "e": 12706, "ts": 20, "pg": 49}, {"i": 88, "s": 12707, "e": 12826, "ts": 26, "pg": 43}, {"i": 89, "s": 12827, "e": 12946, "ts": 20, "pg": 49}, {"i": 90, "s": 12947, "e": 13047, "ts": 17, "pg": 37}, {"i": 91, "s": 13048, "e": 13145, "ts": 15, "pg": 37}, {"i": 92, "s": 13146, "e": 13274, "ts": 22, "pg": 50}, {"i": 93, "s": 13441, "e": 13569, "ts": 22, "pg": 52}], "disorders": [{"s": 172, "e": 221}, {"s": 372, "e": 412}, {"s": 435, "e": 474}, {"s": 751, "e": 796}, {"s": 1278, "e": 1315}, {"s": 1829, "e": 1881}, {"s": 1894, "e": 1970}, {"s": 1982, "e": 2045}, {"s": 2127, "e": 2168}, {"s": 2287, "e": 2388}, {"s": 2471, "e": 2492}, {"s": 2600, "e": 2620}, {"s": 2729, "e": 2750}, {"s": 2858, "e": 2878}, {"s": 2987, "e": 3008}, {"s": 3116, "e": 3137}, {"s": 3245, "e": 3266}, {"s": 3374, "e": 3394}, {"s": 3503, "e": 3524}, {"s": 3632, "e": 3652}, {"s": 3761, "e": 3782}, {"s": 3890, "e": 3911}, {"s": 4019, "e": 4040}, {"s": 4148, "e": 4167}, {"s": 4277, "e": 4298}, {"s": 4406, "e": 4426}, {"s": 4535, "e": 4556}, {"s": 4664, "e": 4685}, {"s": 4793, "e": 4814}, {"s": 4922, "e": 4943}, {"s": 5051, "e": 5072}, {"s": 5180, "e": 5201}, {"s": 5309, "e": 5328}, {"s": 5438, "e": 5459}, {"s": 5567, "e": 5588}, {"s": 5696, "e": 5716}, {"s": 5825, "e": 5846}, {"s": 5954, "e": 5974}, {"s": 6083, "e": 6104}, {"s": 6212, "e": 6232}, {"s": 6341, "e": 6362}, {"s": 6470, "e": 6491}, {"s": 6599, "e": 6620}, {"s": 6728, "e": 6748}, {"s": 6857, "e": 6876}, {"s": 6986, "e": 7006}, {"s": 7115, "e": 7136}, {"s": 7244, "e": 7264}, {"s": 7373, "e": 7416}, {"s": 7472, "e": 7544}, {"s": 7601, "e": 7673}, {"s": 7730, "e": 7802}, {"s": 7859, "e": 7931}, {"s": 7944, "e": 12938}, {"s": 13054, "e": 13115}, {"s": 13165, "e": 13227}, {"s": 13348, "e": 13412}, {"s": 13483, "e": 13506}, {"s": 13544, "e": 13635}, {"s": 13881, "e": 13974}], "ts_bins": [10.0, 10.0, 16.0, 5.9, 8.0, 34.0, 31.4, 30.0, 32.0, 39.2, 38.0, 38.0, 39.2, 38.0, 38.0, 41.2, 22.0, 14.0, 13.7, 14.0, 12.0, 12.0, 13.7, 18.0, 14.0, 21.6, 16.0, 14.0, 13.7, 16.0, 10.0, 11.8, 16.0, 16.0, 7.8, 18.0, 24.0, 11.8, 14.0, 14.0, 21.6, 18.0, 24.0, 18.0, 15.7, 16.0, 18.0, 13.7, 18.0, 18.0, 11.8, 22.0, 14.0, 17.6, 18.0, 12.0, 15.7, 20.0, 14.0, 15.7, 16.0, 16.0, 15.7, 20.0, 14.0, 14.0, 17.6, 18.0, 16.0, 17.6, 14.0, 18.0, 17.6, 12.0, 20.0, 15.7, 16.0, 16.0, 15.7, 14.0, 20.0, 15.7, 14.0, 18.0, 13.7, 18.0, 20.0, 14.0, 13.7, 18.0, 18.0, 11.8, 22.0, 14.0, 17.6, 16.0, 14.0, 13.7, 22.0, 14.0, 13.7, 18.0, 16.0, 15.7, 20.0, 14.0, 13.7, 18.0, 18.0, 14.0, 19.6, 14.0, 18.0, 17.6, 12.0, 18.0, 17.6, 16.0, 16.0, 15.7, 14.0, 18.0, 17.6, 14.0, 16.0, 15.7, 18.0, 20.0, 13.7, 14.0, 18.0, 18.0, 11.8, 22.0, 14.0, 17.6, 16.0, 14.0, 13.7, 20.0, 16.0, 13.7, 18.0, 14.0, 17.6, 20.0, 14.0, 13.7, 18.0, 18.0, 12.0, 21.6, 14.0, 18.0, 17.6, 12.0, 16.0, 19.6, 14.0, 18.0, 15.7, 18.0, 14.0, 23.5, 20.0, 20.0, 17.6, 12.0, 18.0, 17.6, 20.0, 14.0, 16.0, 17.6, 18.0, 18.0, 11.8, 18.0, 18.0, 19.6, 14.0, 16.0, 19.6, 16.0, 18.0, 11.8, 18.0, 18.0, 19.6, 14.0, 16.0, 19.6, 16.0, 18.0, 12.0, 19.6, 16.0, 20.0, 13.7, 16.0, 20.0, 15.7, 18.0, 12.0, 21.6, 16.0, 18.0, 13.7, 16.0, 20.0, 15.7, 18.0, 14.0, 19.6, 16.0, 18.0, 14.0, 15.7, 22.0, 14.0, 17.6, 16.0, 18.0, 15.7, 18.0, 14.0, 17.6, 20.0, 14.0, 17.6, 18.0, 16.0, 15.7, 18.0, 14.0, 19.6, 18.0, 14.0, 18.0, 19.6, 16.0, 14.0, 17.6, 14.0, 20.0, 17.6, 14.0, 18.0, 19.6, 16.0, 14.0, 19.6, 14.0, 24.0, 25.5, 18.0, 16.0, 15.7, 18.0, 16.0, 16.0, 13.7, 20.0, 16.0, 11.8, 14.0, 22.0, 13.7, 22.0, 12.0, 9.8, 12.0, 10.0, 13.7, 10.0, 10.0, 5.9, 14.0, 24.0, 17.6], "pg_bins": [16.0, 12.0, 8.0, 29.4, 32.0, 18.0, 21.6, 14.0, 20.0, 27.5, 24.0, 22.0, 23.5, 22.0, 22.0, 13.7, 18.0, 36.0, 33.3, 36.0, 32.0, 42.0, 29.4, 34.0, 32.0, 33.3, 34.0, 42.0, 31.4, 34.0, 36.0, 31.4, 44.0, 30.0, 33.3, 40.0, 36.0, 37.3, 50.0, 40.0, 35.3, 36.0, 36.0, 42.0, 43.1, 42.0, 42.0, 41.2, 48.0, 50.0, 37.3, 50.0, 46.0, 41.2, 52.0, 44.0, 47.1, 42.0, 46.0, 51.0, 42.0, 48.0, 43.1, 40.0, 54.0, 44.0, 45.1, 48.0, 38.0, 52.9, 44.0, 44.0, 51.0, 40.0, 48.0, 47.1, 42.0, 52.0, 43.1, 48.0, 40.0, 45.1, 48.0, 44.0, 47.1, 46.0, 38.0, 54.0, 43.1, 46.0, 50.0, 37.3, 50.0, 48.0, 41.2, 52.0, 44.0, 47.1, 42.0, 44.0, 52.9, 42.0, 46.0, 45.1, 40.0, 52.0, 43.1, 44.0, 50.0, 38.0, 52.9, 44.0, 42.0, 52.9, 40.0, 48.0, 45.1, 42.0, 52.0, 43.1, 48.0, 42.0, 43.1, 52.0, 44.0, 45.1, 46.0, 38.0, 54.9, 42.0, 48.0, 50.0, 37.3, 50.0, 46.0, 41.2, 52.0, 42.0, 49.0, 42.0, 44.0, 51.0, 44.0, 46.0, 45.1, 38.0, 54.0, 43.1, 46.0, 50.0, 38.0, 51.0, 46.0, 40.0, 52.9, 42.0, 48.0, 41.2, 44.0, 52.0, 41.2, 46.0, 40.0, 35.3, 38.0, 40.0, 52.9, 38.0, 48.0, 45.1, 44.0, 44.0, 42.0, 43.1, 42.0, 52.0, 37.3, 50.0, 44.0, 45.1, 42.0, 44.0, 41.2, 44.0, 50.0, 37.3, 52.0, 42.0, 45.1, 42.0, 46.0, 41.2, 44.0, 50.0, 36.0, 51.0, 42.0, 46.0, 41.2, 48.0, 40.0, 45.1, 48.0, 38.0, 49.0, 42.0, 48.0, 39.2, 50.0, 40.0, 43.1, 48.0, 38.0, 51.0, 42.0, 46.0, 40.0, 49.0, 40.0, 44.0, 47.1, 38.0, 52.0, 43.1, 46.0, 40.0, 47.1, 40.0, 46.0, 45.1, 38.0, 54.0, 41.2, 46.0, 40.0, 47.1, 42.0, 44.0, 46.0, 37.3, 54.0, 42.0, 45.1, 42.0, 46.0, 43.1, 42.0, 46.0, 39.2, 52.0, 44.0, 41.2, 44.0, 30.0, 35.3, 44.0, 44.0, 39.2, 32.0, 38.0, 36.0, 39.2, 36.0, 36.0, 43.1, 34.0, 46.0, 35.3, 40.0, 40.0, 51.0, 46.0, 32.0, 29.4, 22.0, 36.0, 35.3, 22.0, 8.0, 7.8]};
+
+    const SEQ_LEN = DATA.len;
+    let winStart = 1;
+    let winEnd = 2600;
+    let overlayMode = 'BOTH';
+    let hitBoxes = [];
+    let selectedItem = null;
+
+    const ovCanvas = document.getElementById('overviewCanvas');
+    const zmCanvas = document.getElementById('zoomCanvas');
+    const winReadout = document.getElementById('windowReadout');
+    const inspector = document.getElementById('inspector');
+
+    function pal() {
+      const cs = getComputedStyle(document.documentElement);
+      const isLight = document.documentElement.classList.contains('light');
+      return {
+        fg: cs.getPropertyValue('--foreground').trim() || (isLight ? '#111827' : '#f3f4f6'),
+        muted: cs.getPropertyValue('--muted-foreground').trim() || (isLight ? '#6b7280' : '#9ca3af'),
+        card: cs.getPropertyValue('--card').trim() || (isLight ? '#f9fafb' : '#18181b'),
+        border: cs.getPropertyValue('--border').trim() || (isLight ? '#d1d5db' : '#3f3f46'),
+        primary: cs.getPropertyValue('--primary').trim() || '#3b82f6',
+        isLight
+      };
+    }
+
+    function hiDPI(canvas, cssH) {
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.max(280, canvas.clientWidth || canvas.parentElement.clientWidth || 640);
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(cssH * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h: cssH };
+    }
+
+    function drawOverview() {
+      const { ctx, w, h } = hiDPI(ovCanvas, 72);
+      const p = pal();
+      ctx.fillStyle = p.card;
+      ctx.fillRect(0, 0, w, h);
+
+      const padX = 10;
+      const tw = w - padX * 2;
+      const xOf = pos => padX + (pos / SEQ_LEN) * tw;
+
+      // AI sequence ceiling ticks
+      ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace';
+      [2048, 2700, 5120].forEach(aa => {
+        const cx = xOf(aa);
+        ctx.strokeStyle = p.border;
+        ctx.setLineDash([2, 2]);
+        ctx.beginPath(); ctx.moveTo(cx, 3); ctx.lineTo(cx, h - 4); ctx.stroke();
+        ctx.setLineDash([]);
+      });
+      ctx.fillStyle = p.muted;
+      ctx.textBaseline = 'top';
+      if (w >= 480) ctx.fillText('AFDB 2.7k', xOf(2700) + 3, 3);
+      ctx.fillText('AF3 5.1k (no glycans)', xOf(5120) + 3, 3);
+
+      // P+G% and T+S% curves
+      const topY = 22, botY = 66;
+      const yPct = v => botY - (Math.min(60, v) / 60) * (botY - topY);
+
+      if (overlayMode === 'BOTH' || overlayMode === 'PG') {
+        ctx.beginPath();
+        DATA.pg_bins.forEach((v, i) => {
+          const x = padX + ((i + 0.5) / DATA.pg_bins.length) * tw;
+          const y = yPct(v);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = 'rgba(16,185,129,0.75)';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+      }
+      if (overlayMode === 'BOTH' || overlayMode === 'TS') {
+        ctx.beginPath();
+        DATA.ts_bins.forEach((v, i) => {
+          const x = padX + ((i + 0.5) / DATA.ts_bins.length) * tw;
+          const y = yPct(v);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = 'rgba(236,72,153,0.88)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+
+      // Repeat array bands along bottom
+      ctx.fillStyle = 'rgba(16,185,129,0.35)';
+      ctx.fillRect(xOf(2177), 58, xOf(8066) - xOf(2177), 6);
+      ctx.fillStyle = 'rgba(139,92,246,0.40)';
+      ctx.fillRect(xOf(8067), 58, xOf(13569) - xOf(8067), 6);
+
+      // Folded NTD / CTD bookends
+      DATA.domains.forEach(d => {
+        const x1 = xOf(d.s);
+        const x2 = Math.max(x1 + 3, xOf(d.e));
+        ctx.fillStyle = '#3b82f6';
+        ctx.fillRect(x1, 46, x2 - x1, 18);
+      });
+
+      // Active brush
+      const bx1 = xOf(winStart);
+      const bx2 = Math.max(bx1 + 8, xOf(winEnd));
+      ctx.fillStyle = p.isLight ? 'rgba(59,130,246,0.16)' : 'rgba(96,165,250,0.20)';
+      ctx.fillRect(bx1, 20, bx2 - bx1, 48);
+      ctx.strokeStyle = p.primary;
+      ctx.lineWidth = 1.75;
+      ctx.strokeRect(bx1, 20, bx2 - bx1, 48);
+
+      winReadout.textContent = `Window: ${Math.round(winStart).toLocaleString()} – ${Math.round(winEnd).toLocaleString()} aa`;
+    }
+
+    function drawZoom() {
+      const { ctx, w, h } = hiDPI(zmCanvas, 142);
+      const p = pal();
+      ctx.fillStyle = p.card;
+      ctx.fillRect(0, 0, w, h);
+
+      hitBoxes = [];
+      const padX = 12;
+      const tw = w - padX * 2;
+      const span = Math.max(400, winEnd - winStart);
+      const xOf = pos => padX + ((pos - winStart) / span) * tw;
+      const midY = 74;
+
+      // Residue ruler
+      const step = span <= 2000 ? 250 : span <= 5000 ? 500 : 1000;
+      const firstTick = Math.ceil(winStart / step) * step;
+      ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.strokeStyle = p.border;
+      ctx.lineWidth = 1;
+      for (let t = firstTick; t <= winEnd; t += step) {
+        const tx = xOf(t);
+        ctx.beginPath(); ctx.moveTo(tx, h - 16); ctx.lineTo(tx, h - 11); ctx.stroke();
+        if (tx > 36 && tx < w - 36) {
+          ctx.textAlign = 'center';
+          ctx.fillStyle = p.muted;
+          ctx.fillText(t.toLocaleString(), tx, h - 2);
+        }
+      }
+      ctx.textAlign = 'left';
+
+      // Disordered backdrop bands
+      DATA.disorders.forEach(dr => {
+        if (dr.e < winStart || dr.s > winEnd) return;
+        const x1 = Math.max(padX, xOf(dr.s));
+        const x2 = Math.min(padX + tw, Math.max(x1 + 3, xOf(dr.e)));
+        ctx.fillStyle = overlayMode === 'IDR' ? 'rgba(245,158,11,0.30)' : 'rgba(245,158,11,0.12)';
+        ctx.fillRect(x1, 22, x2 - x1, 98);
+        hitBoxes.push({ x1, y1: 22, x2, y2: 120, kind: 'disorder', item: dr });
+      });
+
+      // Local T+S O-glycan bottle-brush bristles across bins in view
+      const binW = SEQ_LEN / DATA.ts_bins.length;
+      if (overlayMode === 'BOTH' || overlayMode === 'TS') {
+        DATA.ts_bins.forEach((tsPct, idx) => {
+          const bStart = idx * binW;
+          const bEnd = (idx + 1) * binW;
+          if (bEnd < winStart || bStart > winEnd) return;
+          const cx = xOf((bStart + bEnd) / 2);
+          if (cx < padX || cx > padX + tw) return;
+          const bristleLen = Math.min(44, (tsPct / 42) * 44);
+          ctx.strokeStyle = 'rgba(236,72,153,0.65)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(cx, midY - 12); ctx.lineTo(cx, midY - 12 - bristleLen);
+          ctx.moveTo(cx, midY + 12); ctx.lineTo(cx, midY + 12 + bristleLen * 0.72);
+          ctx.stroke();
+          // Terminal glycan sugar bead
+          ctx.fillStyle = '#ec4899';
+          ctx.beginPath(); ctx.arc(cx, midY - 12 - bristleLen, 2.3, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(cx, midY + 12 + bristleLen * 0.72, 2.1, 0, Math.PI * 2); ctx.fill();
+        });
+      }
+
+      // Backbone
+      ctx.strokeStyle = p.muted;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(padX, midY); ctx.lineTo(padX + tw, midY); ctx.stroke();
+
+      // Header annotation
+      ctx.font = '12px sans-serif';
+      ctx.fillStyle = p.muted;
+      ctx.fillText('O-Glycan Bottle-Brush Density (T+S% bristles)', padX + 4, 16);
+
+      // Signal peptide
+      if (21 >= winStart && 1 <= winEnd) {
+        const x1 = Math.max(padX, xOf(1));
+        const x2 = Math.min(padX + tw, Math.max(x1 + 4, xOf(21)));
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(x1, midY - 10, x2 - x1, 20);
+      }
+
+      // Tandem repeats (93 units: R1-R46 = 129-aa emerald; R47-R93 = 113-aa violet)
+      DATA.repeats.forEach(rp => {
+        if (rp.e < winStart || rp.s > winEnd) return;
+        const x1 = Math.max(padX, xOf(rp.s));
+        const x2 = Math.min(padX + tw, Math.max(x1 + 3, xOf(rp.e)));
+        const isArr1 = rp.i <= 46;
+        const isSel = selectedItem === rp;
+        ctx.fillStyle = isArr1 ? '#10b981' : '#8b5cf6';
+        ctx.globalAlpha = overlayMode === 'IDR' ? 0.45 : 0.92;
+        ctx.beginPath(); ctx.roundRect(x1 + 0.5, midY - 12, Math.max(2, x2 - x1 - 1), 24, 3); ctx.fill();
+        if (isSel) { ctx.strokeStyle = p.fg; ctx.lineWidth = 2; ctx.stroke(); }
+        if (x2 - x1 >= 26) {
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 12px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(`R${rp.i}`, (x1 + x2) / 2, midY, x2 - x1 - 4);
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'alphabetic';
+        }
+        hitBoxes.push({ x1, y1: midY - 13, x2, y2: midY + 13, kind: 'repeat', item: rp });
+      });
+      ctx.globalAlpha = 1;
+
+      // Folded globular NTD & CTD caps
+      DATA.domains.forEach(d => {
+        if (d.e < winStart || d.s > winEnd) return;
+        const x1 = Math.max(padX, xOf(d.s));
+        const x2 = Math.min(padX + tw, Math.max(x1 + 8, xOf(d.e)));
+        const isSel = selectedItem === d;
+        ctx.fillStyle = '#3b82f6';
+        ctx.beginPath(); ctx.roundRect(x1, midY - 18, x2 - x1, 36, 5); ctx.fill();
+        if (isSel) { ctx.strokeStyle = p.fg; ctx.lineWidth = 2; ctx.stroke(); }
+        if (x2 - x1 >= 26) {
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 12px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(d.s < 500 ? 'NTD' : 'CTD', (x1 + x2) / 2, midY);
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'alphabetic';
+        }
+        hitBoxes.push({ x1, y1: midY - 18, x2, y2: midY + 18, kind: 'domain', item: d });
+      });
+    }
+
+    function render() { drawOverview(); drawZoom(); }
+
+    function inspect(hit) {
+      if (!hit) return;
+      if (hit.kind === 'domain') {
+        const d = hit.item;
+        inspector.innerHTML = `<span class="font-semibold">${d.n}</span> <span class="font-mono text-[var(--muted-foreground)]">[${d.s.toLocaleString()}–${d.e.toLocaleString()} aa · ${d.e - d.s + 1} aa · Folded globular terminal cap]</span>`;
+      } else if (hit.kind === 'repeat') {
+        const r = hit.item;
+        const arr = r.i <= 46 ? 'Array 1 (~129 aa)' : 'Array 2 (~113 aa)';
+        inspector.innerHTML = `<span class="font-semibold">AgSp1 Tandem Repeat R${r.i} (${arr})</span> <span class="font-mono text-[var(--muted-foreground)]">[${r.s.toLocaleString()}–${r.e.toLocaleString()} aa · ${r.e - r.s + 1} aa · ${r.ts} T+S O-glycan sites · ${r.pg} P+G]</span>`;
+      } else if (hit.kind === 'disorder') {
+        const dr = hit.item;
+        inspector.innerHTML = `<span class="font-semibold">Intrinsically Disordered Tract</span> <span class="font-mono text-[var(--muted-foreground)]">[${dr.s.toLocaleString()}–${dr.e.toLocaleString()} aa · ${(dr.e - dr.s + 1).toLocaleString()} aa continuous disorder]</span>`;
+      }
+    }
+
+    function findHit(mx, my) {
+      for (const order of ['domain', 'repeat', 'disorder']) {
+        for (let i = hitBoxes.length - 1; i >= 0; i--) {
+          const b = hitBoxes[i];
+          if (b.kind === order && mx >= b.x1 && mx <= b.x2 && my >= b.y1 && my <= b.y2) return b;
+        }
+      }
+      return null;
+    }
+
+    zmCanvas.addEventListener('mousemove', e => {
+      const r = zmCanvas.getBoundingClientRect();
+      const hit = findHit(e.clientX - r.left, e.clientY - r.top);
+      if (hit) inspect(hit);
+    });
+    zmCanvas.addEventListener('click', e => {
+      const r = zmCanvas.getBoundingClientRect();
+      const hit = findHit(e.clientX - r.left, e.clientY - r.top);
+      selectedItem = hit ? hit.item : null;
+      if (hit) inspect(hit);
+      drawZoom();
+    });
+    zmCanvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      const r = zmCanvas.getBoundingClientRect();
+      const frac = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+      const curSpan = winEnd - winStart;
+      const nextSpan = Math.min(SEQ_LEN, Math.max(500, curSpan * (e.deltaY > 0 ? 1.22 : 0.82)));
+      const anchor = winStart + frac * curSpan;
+      winStart = Math.max(1, anchor - frac * nextSpan);
+      winEnd = Math.min(SEQ_LEN, winStart + nextSpan);
+      if (winEnd - winStart < nextSpan) winStart = Math.max(1, winEnd - nextSpan);
+      render();
+    }, { passive: false });
+
+    let dragging = false;
+    function panOverview(clientX) {
+      const r = ovCanvas.getBoundingClientRect();
+      const frac = Math.min(1, Math.max(0, (clientX - r.left - 10) / (r.width - 20)));
+      const center = frac * SEQ_LEN;
+      const span = winEnd - winStart;
+      winStart = Math.max(1, Math.min(SEQ_LEN - span, center - span / 2));
+      winEnd = winStart + span;
+      render();
+    }
+    ovCanvas.addEventListener('pointerdown', e => { dragging = true; ovCanvas.setPointerCapture(e.pointerId); panOverview(e.clientX); });
+    ovCanvas.addEventListener('pointermove', e => { if (dragging) panOverview(e.clientX); });
+    ovCanvas.addEventListener('pointerup', () => { dragging = false; });
+
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const [s, e] = btn.dataset.preset.split(',').map(Number);
+        winStart = s; winEnd = e;
+        document.querySelectorAll('.preset-btn').forEach(b => {
+          b.className = 'preset-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+        });
+        btn.className = 'preset-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] font-medium';
+        render();
+      });
+    });
+
+    document.getElementById('overlayMode').addEventListener('change', e => { overlayMode = e.target.value; render(); });
+    window.addEventListener('resize', render);
+    window.addEventListener('themechange', render);
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>

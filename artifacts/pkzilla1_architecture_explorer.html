@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PKZILLA-1 (A0AB34IYJ6) Domain &amp; Assembly-Line Explorer</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0 select-none">
+  <div class="py-2 space-y-2.5 min-w-0">
+    <!-- Single Compact Control Row -->
+    <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 pb-2 border-b border-[var(--card-border)] text-xs">
+      <div class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap min-w-0">
+        <span class="font-semibold text-[var(--foreground)] mr-1">PKZILLA-1 (45,212 aa):</span>
+        <button data-preset="500,4700" class="preset-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] font-medium">Starter + M1–M3</button>
+        <button data-preset="7600,13800" class="preset-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">FMO Tailoring (M6–M10)</button>
+        <button data-preset="15500,20800" class="preset-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">Di-ACP Hubs (M12–M15)</button>
+        <button data-preset="39400,45212" class="preset-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">cMT + Tetra-ACP + C-Term</button>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <label class="text-[var(--muted-foreground)] flex items-center gap-1.5">
+          Filter
+          <select id="typeFilter" class="bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] rounded px-1.5 py-0.5 text-xs">
+            <option value="ALL">All 142 domains</option>
+            <option value="KS">KS: Ketosynthase (34)</option>
+            <option value="ACP">ACP: Carrier + Ppant (45)</option>
+            <option value="KR">KR: Ketoreductase (31)</option>
+            <option value="DH">DH: Dehydratase (16)</option>
+            <option value="TAILOR">ER / FMO / cMT / CAL (16)</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <!-- Track 1: Full 45,212 aa Minimap + AI Ceiling Scale (drag to pan/zoom) -->
+    <div class="space-y-1">
+      <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+        <span>Full Polypeptide Overview (1 – 45,212 aa · 4.76 MDa) — <span class="underline decoration-dotted">drag or click bar to pan zoom window</span></span>
+        <span id="windowReadout" class="font-mono tabular-nums text-[var(--foreground)]">Window: 500 – 4,700 aa</span>
+      </div>
+      <canvas id="overviewCanvas" class="w-full block rounded border border-[var(--card-border)] cursor-ew-resize" height="68"></canvas>
+    </div>
+
+    <!-- Track 2: Zoomed Assembly-Line Track (142 InterPro/UniProt Domains + 86 Catalytic/Ppant Sites) -->
+    <div class="space-y-1">
+      <canvas id="zoomCanvas" class="w-full block rounded border border-[var(--card-border)] cursor-pointer" height="136"></canvas>
+    </div>
+
+    <!-- Compact Legend + Click/Hover Inspector -->
+    <div class="pt-1.5 border-t border-[var(--card-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+      <div id="inspector" class="min-w-0 truncate text-[var(--foreground)]">
+        <span class="font-semibold">Hover or click any domain/pin:</span>
+        <span class="text-[var(--muted-foreground)]"> 34 KS · 45 ACP (45 Ppant-Ser) · 31 KR · 16 DH · 5 ER · 5 FMO · 1 cMT · 2 CAL · 3 SpnB (zero PDB/AlphaFold 3D coordinates exist)</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 shrink-0 text-xs text-[var(--muted-foreground)]">
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#3b82f6"></span>KS</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#f59e0b"></span>ACP</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#10b981"></span>KR</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#ef4444"></span>DH</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#8b5cf6"></span>ER/FMO/cMT</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#ec4899"></span>CAL</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SEQ_LEN = 45212;
+    const DATA = {"domains": [{"s": 662, "e": 1057, "t": "CAL", "ipr": "IPR000873", "n": "AMP-dependent acyl-CoA synthetase/ligase"}, {"s": 1142, "e": 1212, "t": "CAL_C", "ipr": "IPR025110", "n": "AMP-binding enzyme C-terminal"}, {"s": 1254, "e": 1330, "t": "ACP", "ipr": "IPR009081", "n": "Acyl carrier protein ACP1"}, {"s": 1351, "e": 1762, "t": "KS", "ipr": "IPR020841", "n": "Ketosynthase KS1"}, {"s": 1799, "e": 2074, "t": "DH", "ipr": "IPR049900", "n": "PKS Dehydratase DH1 (double-hotdog)"}, {"s": 2122, "e": 2242, "t": "SpnB", "ipr": "IPR055123", "n": "SpnB-like Rossmann domain 1"}, {"s": 2261, "e": 2437, "t": "KR", "ipr": "IPR057326", "n": "Ketoreductase KR1"}, {"s": 2509, "e": 2592, "t": "ACP", "ipr": "IPR009081", "n": "Acyl carrier protein ACP2"}, {"s": 2615, "e": 3036, "t": "KS", "ipr": "IPR020841", "n": "Ketosynthase KS2"}, {"s": 3062, "e": 3326, "t": "DH", "ipr": "IPR049900", "n": "PKS Dehydratase DH2 (double-hotdog)"}, {"s": 3501, "e": 3806, "t": "ER", "ipr": "IPR020843", "n": "Enoylreductase ER1"}, {"s": 3817, "e": 3989, "t": "KR", "ipr": "IPR057326", "n": "Ketoreductase KR2"}, {"s": 4073, "e": 4148, "t": "ACP", "ipr": "IPR009081", "n": "Acyl carrier protein ACP3"}, {"s": 4164, "e": 4585, "t": "KS", "ipr": "IPR020841", "n": "Ketosynthase KS3"}, {"s": 4790, "e": 4984, "t": "KR", "ipr": "IPR057326", "n": "Ketoreductase KR3"}, {"s": 5070, "e": 5145, "t": "ACP", "ipr": "IPR009081", "n": "Acyl carrier protein ACP4"}, {"s": 5165, "e": 5582, "t": "KS", "ipr": "IPR020841", "n": "Ketosynthase KS4"}, {"s": 5781, "e": 5976, "t": "KR", "ipr": "IPR057326", "n": "Ketoreductase KR4"}, {"s": 6062, "e": 6137, "t": "ACP", "ipr": "IPR009081", "n": "Acyl carrier protein ACP5"}, {"s": 6157, "e": 6574, "t": "KS", "ipr": "IPR020841", "n": "Ketosynthase KS5"}, {"s": 6773, "e": 6968, "t": "KR", "ipr": "IPR057326", "n": "Ketoreductase KR5"}, {"s": 7054, "e": 7129, "t": "ACP", "ipr": "IPR009081", "n": "Acyl carrier protein ACP6"}, {"s": 7149, "e": 7566, "t": "KS", "ipr": "IPR020841", "n": "Ketosynthase KS6"}, {"s": 7793, "e": 7978, "t": "KR", "ipr": "IPR057326", "n": "Ketoreductase KR6"}, {"s": 8076, "e": 8348, "t": "FMO", "ipr": "IPR036188", "n": "FAD/NAD(P)-binding oxidoreductase 1"}, {"s": 8595, "e": 8674, "t": "ACP", "ipr": "IPR009081", "n": "Acyl carrier protein ACP7"}, {"s": 8698, "e": 9114, "t": "KS", "ipr": "IPR020841", "n": "Ketosynthase KS7"}, {"s": 9314, "e": 9509, "t": "KR", "ipr": "IPR057326", "n": "Ketoreductase KR7"}, {"s": 9595, "e": 9670, "t": "ACP", "ipr": "IPR009081", "n": "Acyl carrier protein ACP8"}, {"s": 9690, "e": 10105, "t": "KS", "ipr": "IPR020841", "n": "Ketosynthase KS8"}, {"s": 10134, "e": 10394, "t": "DH", "ipr": "IPR049900", "n": "PKS Dehydratase DH3 (double-hotdog)"}, {"s": 10563, "e": 10741, "t": "KR", "ipr": "IPR057326", "n": "Ketoreductase KR8"}, {"s": 10824, "e": 10901, "t": "ACP", "ipr": "IPR009081", "n": "Acyl carrier protein ACP9"}, {"s": 10918, "e": 11344, "t": "KS", "ipr": "IPR020841", "n": "Ketosynthase KS9"}, {"s": 11422, "e": 11751, "t": "FMO", "ipr": "IPR036188", "n": "FAD/NAD(P)-binding oxidoreductase 2"}, {"s": 12109, "e": 12294, "t": "KR", "ipr": "IPR057326", "n": "Ketoreductase KR9"}, {"s": 12388, "e": 12736, "t": "FMO", "ipr": "IPR036188", "n": "FAD/NAD(P)-binding oxidoreductase 3"}, {"s": 12920, "e": 12996, "t": "ACP", "ipr": "IPR009081", "n": "Acyl carrier protein ACP10"}, {"s": 13018, "e": 13436, "t": "KS", "ipr": "IPR020841", "n": "Ketosynthase KS10"}, {"s": 13462, "e": 13723, "t": "DH", "ipr": "IPR049900", "n": "PKS Dehydratase DH4 (double-hotdog)"}, {"s": 13891, "e": 14070, "t": "KR", "ipr": "IPR057326", "n": "Ketoreductase KR10"}, {"s": 14153, "e": 14232, "t": "ACP", "ipr": "IPR009081", "n": "Acyl carrier protein ACP11"}, {"s": 14249, "e": 14672, "t": "KS", "ipr": "IPR020841", "n": "Ketosynthase KS11"}, {"s": 14747, "e": 15130, "t": "FMO", "ipr": "IPR036188", "n": "FAD/NAD(P)-binding oxidoreductase 4"}, {"s": 15355, "e": 15530, "t": "KR", "ipr": "IPR057326", "n": "Ketoreductase KR11"}, {"s": 15636, "e": 15713, "t": "ACP", "ipr": "IPR009081", "n": "Acyl carrier protein ACP12"}, {"s": 15728, "e": 15805, "t": "ACP", "ipr": "IPR009081", "n": "Acyl carrier protein ACP13"}, {"s": 15823, "e": 16239, "t": "KS", "ipr": "IPR020841", "n": "Ketosynthase KS12"}, {"s": 16266, "e": 16527, "t": "DH", "ipr": "IPR049900", "n": "PKS Dehydratase DH5 (double-hotdog)"}, {"s": 16569, "e": 16686, "t": "SpnB", "ipr": "IPR055123", "n": "SpnB-like Rossmann domain 2"}, {"s": 16702, "e": 16881, "t": "KR", "ipr": "IPR057326", "n": "Ketoreductase KR12"}, {"s": 16959, "e": 17042, "t": "ACP", "ipr": "IPR009081", "n": "Acyl carrier protein ACP14"}, {"s": 17060, "e": 17488, "t": "KS", "ipr": "IPR020841", "n": "Ketosynthase KS13"}, {"s": 17904, "e": 18084, "t": "KR", "ipr": "IPR057326", "n": "Ketoreductase KR13"}, {"s": 18185, "e": 18260, "t": "ACP", "ipr": "IPR009081", "n": "Acyl carrier protein ACP15"}, {"s": 18298, "e": 18376, "t": "ACP", "ipr": "IPR009081", "n": "Acyl carrier protein ACP16"}, {"s": 18398, "e": 18806, "t": "KS", "ipr": "IPR020841", "n": "Ketosynthase KS14"}, {"s": 18837, "e": 19100, "t": "DH", "ipr": "IPR049900", "n": "PKS Dehydratase DH6 (double-hotdog)"}, {"s": 19275, "e": 19584, "t": "ER", "ipr": "IPR020843", "n": "Enoylreductase ER2"}, {"s": 19595, "e": 19765, "t": "KR", "ipr": "IPR057326", "n": "Ketoreductase KR14"}, {"s": 19831, "e": 19913, "t": "ACP", "ipr": "IPR009081", "n": "Acyl carrier protein ACP17"}, {"s": 19934, "e": 20356, "t": "KS", "ipr": "IPR020841", "n": "Ketosynthase KS15"}, {"s": 20382, "e": 20660, "t": "DH", "ipr": "IPR049900", "n": "PKS Dehydratase DH7 (double-hotdog)"}, {"s": 20819, "e": 20998, "t": "KR", "ipr": "IPR057326", "n": "Ketoreductase KR15"}, {"s": 21077, "e": 21160, "t": "ACP", "ipr": "IPR009081", "n": "Acyl carrier protein ACP18"}, {"s": 21177, "e": 21604, "t": "KS", "ipr": "IPR020841", "n": "Ketosynthase KS16"}, {"s": 21681, "e": 22041, "t": "FMO", "ipr": "IPR036188", "n": "FAD/NAD(P)-binding oxidoreductase 5"}, {"s": 22288, "e": 22463, "t": "KR", "ipr": "IPR057326", "n": "Ketoreductase KR16"}, {"s": 22569, "e": 22646, "t": "ACP", "ipr": "IPR009081", "n": "Acyl carrier protein ACP19"}, {"s": 22661, "e": 22738, "t": "ACP", "ipr": "IPR009081", "n": "Acyl carrier protein ACP20"}, {"s": 22756, "e": 23171, "t": "KS", "ipr": "IPR020841", "n": "Ketosynthase KS17"}, {"s": 23199, "e": 23460, "t": "DH", "ipr": "IPR049900", "n": "PKS Dehydratase DH8 (double-hotdog)"}, {"s": 23508, "e": 23619, "t": "SpnB", "ipr": "IPR055123", "n": "SpnB-like Rossmann domain 3"}, {"s": 23635, "e": 23814, "t": "KR", "ipr": "IPR057326", "n": "Ketoreductase KR17"}, {"s": 23892, "e": 23975, "t": "ACP", "ipr": "IPR009081", "n": "Acyl carrier protein ACP21"}, {"s": 23993, "e": 24421, "t": "KS", "ipr": "IPR020841", "n": "Ketosynthase KS18"}, {"s": 24837, "e": 25017, "t": "KR", "ipr": "IPR057326", "n": "Ketoreductase KR18"}, {"s": 25118, "e": 25193, "t": "ACP", "ipr": "IPR009081", "n": "Acyl carrier protein ACP22"}, {"s": 25231, "e": 25309, "t": "ACP", "ipr": "IPR009081", "n": "Acyl carrier protein ACP23"}, {"s": 25331, "e": 25739, "t": "KS", "ipr": "IPR020841", "n": "Ketosynthase KS19"}, {"s": 25770, "e": 26033, "t": "DH", "ipr": "IPR049900", "n": "PKS Dehydratase DH9 (double-hotdog)"}, {"s": 26208, "e": 26517, "t": "ER", "ipr": "IPR020843", "n": "Enoylreductase ER3"}, {"s": 26528, "e": 26698, "t": "KR", "ipr": "IPR057326", "n": "Ketoreductase KR19"}, {"s": 26764, "e": 26846, "t": "ACP", "ipr": "IPR009081", "n": "Acyl carrier protein ACP24"}, {"s": 26867, "e": 27289, "t": "KS", "ipr": "IPR020841", "n": "Ketosynthase KS20"}, {"s": 27315, "e": 27593, "t": "DH", "ipr": "IPR049900", "n": "PKS Dehydratase DH10 (double-hotdog)"}, {"s": 27752, "e": 27931, "t": "KR", "ipr": "IPR057326", "n": "Ketoreductase KR20"}, {"s": 28010, "e": 28093, "t": "ACP", "ipr": "IPR009081", "n": "Acyl carrier protein ACP25"}, {"s": 28111, "e": 28539, "t": "KS", "ipr": "IPR020841", "n": "Ketosynthase KS21"}, {"s": 28964, "e": 29144, "t": "KR", "ipr": "IPR057326", "n": "Ketoreductase KR21"}, {"s": 29248, "e": 29326, "t": "ACP", "ipr": "IPR009081", "n": "Acyl carrier protein ACP26"}, {"s": 29361, "e": 29438, "t": "ACP", "ipr": "IPR009081", "n": "Acyl carrier protein ACP27"}, {"s": 29456, "e": 29862, "t": "KS", "ipr": "IPR020841", "n": "Ketosynthase KS22"}, {"s": 29918, "e": 29995, "t": "ACP", "ipr": "IPR009081", "n": "Acyl carrier protein ACP28"}, {"s": 30013, "e": 30424, "t": "KS", "ipr": "IPR020841", "n": "Ketosynthase KS23"}, {"s": 30452, "e": 30740, "t": "DH", "ipr": "IPR049900", "n": "PKS Dehydratase DH11 (double-hotdog)"}, {"s": 30882, "e": 31061, "t": "KR", "ipr": "IPR057326", "n": "Ketoreductase KR22"}, {"s": 31137, "e": 31222, "t": "ACP", "ipr": "IPR009081", "n": "Acyl carrier protein ACP29"}, {"s": 31240, "e": 31668, "t": "KS", "ipr": "IPR020841", "n": "Ketosynthase KS24"}, {"s": 32081, "e": 32261, "t": "KR", "ipr": "IPR057326", "n": "Ketoreductase KR23"}, {"s": 32365, "e": 32443, "t": "ACP", "ipr": "IPR009081", "n": "Acyl carrier protein ACP30"}, {"s": 32478, "e": 32555, "t": "ACP", "ipr": "IPR009081", "n": "Acyl carrier protein ACP31"}, {"s": 32573, "e": 32979, "t": "KS", "ipr": "IPR020841", "n": "Ketosynthase KS25"}, {"s": 33035, "e": 33112, "t": "ACP", "ipr": "IPR009081", "n": "Acyl carrier protein ACP32"}, {"s": 33130, "e": 33541, "t": "KS", "ipr": "IPR020841", "n": "Ketosynthase KS26"}, {"s": 33569, "e": 33857, "t": "DH", "ipr": "IPR049900", "n": "PKS Dehydratase DH12 (double-hotdog)"}, {"s": 33999, "e": 34178, "t": "KR", "ipr": "IPR057326", "n": "Ketoreductase KR24"}, {"s": 34254, "e": 34339, "t": "ACP", "ipr": "IPR009081", "n": "Acyl carrier protein ACP33"}, {"s": 34357, "e": 34785, "t": "KS", "ipr": "IPR020841", "n": "Ketosynthase KS27"}, {"s": 35207, "e": 35387, "t": "KR", "ipr": "IPR057326", "n": "Ketoreductase KR25"}, {"s": 35491, "e": 35569, "t": "ACP", "ipr": "IPR009081", "n": "Acyl carrier protein ACP34"}, {"s": 35614, "e": 35691, "t": "ACP", "ipr": "IPR009081", "n": "Acyl carrier protein ACP35"}, {"s": 35709, "e": 36115, "t": "KS", "ipr": "IPR020841", "n": "Ketosynthase KS28"}, {"s": 36142, "e": 36409, "t": "DH", "ipr": "IPR049900", "n": "PKS Dehydratase DH13 (double-hotdog)"}, {"s": 36585, "e": 36891, "t": "ER", "ipr": "IPR020843", "n": "Enoylreductase ER4"}, {"s": 36902, "e": 37076, "t": "KR", "ipr": "IPR057326", "n": "Ketoreductase KR26"}, {"s": 37146, "e": 37228, "t": "ACP", "ipr": "IPR009081", "n": "Acyl carrier protein ACP36"}, {"s": 37244, "e": 37663, "t": "KS", "ipr": "IPR020841", "n": "Ketosynthase KS29"}, {"s": 37693, "e": 37951, "t": "DH", "ipr": "IPR049900", "n": "PKS Dehydratase DH14 (double-hotdog)"}, {"s": 38126, "e": 38305, "t": "KR", "ipr": "IPR057326", "n": "Ketoreductase KR27"}, {"s": 38383, "e": 38467, "t": "ACP", "ipr": "IPR009081", "n": "Acyl carrier protein ACP37"}, {"s": 38482, "e": 38906, "t": "KS", "ipr": "IPR020841", "n": "Ketosynthase KS30"}, {"s": 39489, "e": 39746, "t": "DH", "ipr": "IPR049900", "n": "PKS Dehydratase DH15 (double-hotdog)"}, {"s": 40109, "e": 40209, "t": "cMT", "ipr": "IPR013217", "n": "SAM-dependent C-methyltransferase"}, {"s": 40302, "e": 40499, "t": "KR", "ipr": "IPR057326", "n": "Ketoreductase KR28"}, {"s": 40572, "e": 40655, "t": "ACP", "ipr": "IPR009081", "n": "Acyl carrier protein ACP38"}, {"s": 40657, "e": 40740, "t": "ACP", "ipr": "IPR009081", "n": "Acyl carrier protein ACP39"}, {"s": 40742, "e": 40825, "t": "ACP", "ipr": "IPR009081", "n": "Acyl carrier protein ACP40"}, {"s": 40827, "e": 40910, "t": "ACP", "ipr": "IPR009081", "n": "Acyl carrier protein ACP41"}, {"s": 40928, "e": 41334, "t": "KS", "ipr": "IPR020841", "n": "Ketosynthase KS31"}, {"s": 41542, "e": 41849, "t": "ER", "ipr": "IPR020843", "n": "Enoylreductase ER5"}, {"s": 41860, "e": 42035, "t": "KR", "ipr": "IPR057326", "n": "Ketoreductase KR29"}, {"s": 42123, "e": 42200, "t": "ACP", "ipr": "IPR009081", "n": "Acyl carrier protein ACP42"}, {"s": 42218, "e": 42631, "t": "KS", "ipr": "IPR020841", "n": "Ketosynthase KS32"}, {"s": 42658, "e": 42920, "t": "DH", "ipr": "IPR049900", "n": "PKS Dehydratase DH16 (double-hotdog)"}, {"s": 43100, "e": 43279, "t": "KR", "ipr": "IPR057326", "n": "Ketoreductase KR30"}, {"s": 43365, "e": 43441, "t": "ACP", "ipr": "IPR009081", "n": "Acyl carrier protein ACP43"}, {"s": 43458, "e": 43888, "t": "KS", "ipr": "IPR020841", "n": "Ketosynthase KS33"}, {"s": 44298, "e": 44478, "t": "KR", "ipr": "IPR057326", "n": "Ketoreductase KR31"}, {"s": 44581, "e": 44656, "t": "ACP", "ipr": "IPR009081", "n": "Acyl carrier protein ACP44"}, {"s": 44691, "e": 44768, "t": "ACP", "ipr": "IPR009081", "n": "Acyl carrier protein ACP45"}, {"s": 44792, "e": 45198, "t": "KS", "ipr": "IPR020841", "n": "Ketosynthase KS34"}], "sites": [{"p": 1290, "aa": "S", "k": "PP", "d": "O-(pantetheine 4'-phosphoryl)serine"}, {"p": 1517, "aa": "C", "k": "AS", "d": "Ketosynthase catalytic nucleophile"}, {"p": 1830, "aa": "H", "k": "AS", "d": "Proton acceptor; for dehydratase activity"}, {"p": 1991, "aa": "D", "k": "AS", "d": "Proton donor; for dehydratase activity"}, {"p": 2550, "aa": "S", "k": "PP", "d": "O-(pantetheine 4'-phosphoryl)serine"}, {"p": 3093, "aa": "H", "k": "AS", "d": "Proton acceptor; for dehydratase activity"}, {"p": 3246, "aa": "D", "k": "AS", "d": "Proton donor; for dehydratase activity"}, {"p": 4107, "aa": "S", "k": "PP", "d": "O-(pantetheine 4'-phosphoryl)serine"}, {"p": 5105, "aa": "S", "k": "PP", "d": "O-(pantetheine 4'-phosphoryl)serine"}, {"p": 5337, "aa": "C", "k": "AS", "d": "Ketosynthase catalytic nucleophile"}, {"p": 6097, "aa": "S", "k": "PP", "d": "O-(pantetheine 4'-phosphoryl)serine"}, {"p": 6329, "aa": "C", "k": "AS", "d": "Ketosynthase catalytic nucleophile"}, {"p": 7089, "aa": "S", "k": "PP", "d": "O-(pantetheine 4'-phosphoryl)serine"}, {"p": 7321, "aa": "C", "k": "AS", "d": "Ketosynthase catalytic nucleophile"}, {"p": 8634, "aa": "S", "k": "PP", "d": "O-(pantetheine 4'-phosphoryl)serine"}, {"p": 9630, "aa": "S", "k": "PP", "d": "O-(pantetheine 4'-phosphoryl)serine"}, {"p": 9862, "aa": "C", "k": "AS", "d": "Ketosynthase catalytic nucleophile"}, {"p": 10165, "aa": "H", "k": "AS", "d": "Proton acceptor; for dehydratase activity"}, {"p": 10317, "aa": "D", "k": "AS", "d": "Proton donor; for dehydratase activity"}, {"p": 10859, "aa": "S", "k": "PP", "d": "O-(pantetheine 4'-phosphoryl)serine"}, {"p": 12956, "aa": "S", "k": "PP", "d": "O-(pantetheine 4'-phosphoryl)serine"}, {"p": 13493, "aa": "H", "k": "AS", "d": "Proton acceptor; for dehydratase activity"}, {"p": 13646, "aa": "D", "k": "AS", "d": "Proton donor; for dehydratase activity"}, {"p": 14190, "aa": "S", "k": "PP", "d": "O-(pantetheine 4'-phosphoryl)serine"}, {"p": 15673, "aa": "S", "k": "PP", "d": "O-(pantetheine 4'-phosphoryl)serine"}, {"p": 15765, "aa": "S", "k": "PP", "d": "O-(pantetheine 4'-phosphoryl)serine"}, {"p": 16297, "aa": "H", "k": "AS", "d": "Proton acceptor; for dehydratase activity"}, {"p": 16450, "aa": "D", "k": "AS", "d": "Proton donor; for dehydratase activity"}, {"p": 17000, "aa": "S", "k": "PP", "d": "O-(pantetheine 4'-phosphoryl)serine"}, {"p": 18220, "aa": "S", "k": "PP", "d": "O-(pantetheine 4'-phosphoryl)serine"}, {"p": 18336, "aa": "S", "k": "PP", "d": "O-(pantetheine 4'-phosphoryl)serine"}, {"p": 18565, "aa": "C", "k": "AS", "d": "Ketosynthase catalytic nucleophile"}, {"p": 18868, "aa": "H", "k": "AS", "d": "Proton acceptor; for dehydratase activity"}, {"p": 19023, "aa": "D", "k": "AS", "d": "Proton donor; for dehydratase activity"}, {"p": 19872, "aa": "S", "k": "PP", "d": "O-(pantetheine 4'-phosphoryl)serine"}, {"p": 20413, "aa": "H", "k": "AS", "d": "Proton acceptor; for dehydratase activity"}, {"p": 20563, "aa": "D", "k": "AS", "d": "Proton donor; for dehydratase activity"}, {"p": 21118, "aa": "S", "k": "PP", "d": "O-(pantetheine 4'-phosphoryl)serine"}, {"p": 22606, "aa": "S", "k": "PP", "d": "O-(pantetheine 4'-phosphoryl)serine"}, {"p": 22698, "aa": "S", "k": "PP", "d": "O-(pantetheine 4'-phosphoryl)serine"}, {"p": 23230, "aa": "H", "k": "AS", "d": "Proton acceptor; for dehydratase activity"}, {"p": 23383, "aa": "D", "k": "AS", "d": "Proton donor; for dehydratase activity"}, {"p": 23933, "aa": "S", "k": "PP", "d": "O-(pantetheine 4'-phosphoryl)serine"}, {"p": 25153, "aa": "S", "k": "PP", "d": "O-(pantetheine 4'-phosphoryl)serine"}, {"p": 25269, "aa": "S", "k": "PP", "d": "O-(pantetheine 4'-phosphoryl)serine"}, {"p": 25498, "aa": "C", "k": "AS", "d": "Ketosynthase catalytic nucleophile"}, {"p": 25801, "aa": "H", "k": "AS", "d": "Proton acceptor; for dehydratase activity"}, {"p": 25956, "aa": "D", "k": "AS", "d": "Proton donor; for dehydratase activity"}, {"p": 26805, "aa": "S", "k": "PP", "d": "O-(pantetheine 4'-phosphoryl)serine"}, {"p": 27346, "aa": "H", "k": "AS", "d": "Proton acceptor; for dehydratase activity"}, {"p": 27496, "aa": "D", "k": "AS", "d": "Proton donor; for dehydratase activity"}, {"p": 28051, "aa": "S", "k": "PP", "d": "O-(pantetheine 4'-phosphoryl)serine"}, {"p": 29286, "aa": "S", "k": "PP", "d": "O-(pantetheine 4'-phosphoryl)serine"}, {"p": 29398, "aa": "S", "k": "PP", "d": "O-(pantetheine 4'-phosphoryl)serine"}, {"p": 29955, "aa": "S", "k": "PP", "d": "O-(pantetheine 4'-phosphoryl)serine"}, {"p": 30185, "aa": "C", "k": "AS", "d": "Ketosynthase catalytic nucleophile"}, {"p": 30483, "aa": "H", "k": "AS", "d": "Proton acceptor; for dehydratase activity"}, {"p": 30635, "aa": "D", "k": "AS", "d": "Proton donor; for dehydratase activity"}, {"p": 31180, "aa": "S", "k": "PP", "d": "O-(pantetheine 4'-phosphoryl)serine"}, {"p": 32403, "aa": "S", "k": "PP", "d": "O-(pantetheine 4'-phosphoryl)serine"}, {"p": 32515, "aa": "S", "k": "PP", "d": "O-(pantetheine 4'-phosphoryl)serine"}, {"p": 33072, "aa": "S", "k": "PP", "d": "O-(pantetheine 4'-phosphoryl)serine"}, {"p": 33302, "aa": "C", "k": "AS", "d": "Ketosynthase catalytic nucleophile"}, {"p": 33600, "aa": "H", "k": "AS", "d": "Proton acceptor; for dehydratase activity"}, {"p": 33752, "aa": "D", "k": "AS", "d": "Proton donor; for dehydratase activity"}, {"p": 34297, "aa": "S", "k": "PP", "d": "O-(pantetheine 4'-phosphoryl)serine"}, {"p": 35529, "aa": "S", "k": "PP", "d": "O-(pantetheine 4'-phosphoryl)serine"}, {"p": 35651, "aa": "S", "k": "PP", "d": "O-(pantetheine 4'-phosphoryl)serine"}, {"p": 36173, "aa": "H", "k": "AS", "d": "Proton acceptor; for dehydratase activity"}, {"p": 36329, "aa": "D", "k": "AS", "d": "Proton donor; for dehydratase activity"}, {"p": 37187, "aa": "S", "k": "PP", "d": "O-(pantetheine 4'-phosphoryl)serine"}, {"p": 37723, "aa": "H", "k": "AS", "d": "Proton acceptor; for dehydratase activity"}, {"p": 37875, "aa": "D", "k": "AS", "d": "Proton donor; for dehydratase activity"}, {"p": 38425, "aa": "S", "k": "PP", "d": "O-(pantetheine 4'-phosphoryl)serine"}, {"p": 39521, "aa": "H", "k": "AS", "d": "Proton acceptor; for dehydratase activity"}, {"p": 39668, "aa": "D", "k": "AS", "d": "Proton donor; for dehydratase activity"}, {"p": 40613, "aa": "S", "k": "PP", "d": "O-(pantetheine 4'-phosphoryl)serine"}, {"p": 40698, "aa": "S", "k": "PP", "d": "O-(pantetheine 4'-phosphoryl)serine"}, {"p": 40783, "aa": "S", "k": "PP", "d": "O-(pantetheine 4'-phosphoryl)serine"}, {"p": 40868, "aa": "S", "k": "PP", "d": "O-(pantetheine 4'-phosphoryl)serine"}, {"p": 42160, "aa": "S", "k": "PP", "d": "O-(pantetheine 4'-phosphoryl)serine"}, {"p": 42689, "aa": "H", "k": "AS", "d": "Proton acceptor; for dehydratase activity"}, {"p": 42840, "aa": "D", "k": "AS", "d": "Proton donor; for dehydratase activity"}, {"p": 43399, "aa": "S", "k": "PP", "d": "O-(pantetheine 4'-phosphoryl)serine"}, {"p": 44616, "aa": "S", "k": "PP", "d": "O-(pantetheine 4'-phosphoryl)serine"}, {"p": 44728, "aa": "S", "k": "PP", "d": "O-(pantetheine 4'-phosphoryl)serine"}]};
+
+    const COLORS = {
+      KS: '#3b82f6',
+      ACP: '#f59e0b',
+      KR: '#10b981',
+      DH: '#ef4444',
+      ER: '#8b5cf6',
+      FMO: '#a855f7',
+      cMT: '#7c3aed',
+      SpnB: '#14b8a6',
+      CAL: '#ec4899',
+      CAL_C: '#f472b6'
+    };
+
+    const SHORT_LABEL = d => {
+      const m = d.n.match(/(KS\d+|ACP\d+|KR\d+|DH\d+|ER\d+)/);
+      if (m) return m[1];
+      if (d.t === 'FMO') return 'FMO' + d.n.slice(-1);
+      if (d.t === 'SpnB') return 'SpnB' + d.n.slice(-1);
+      if (d.t === 'CAL') return 'CAL';
+      if (d.t === 'CAL_C') return 'CAL-C';
+      return d.t;
+    };
+
+    // Build PKS modules anchored by each KS domain (trans-AT PKS architecture: KS -> modifying -> ACP)
+    const ksList = DATA.domains.filter(d => d.t === 'KS');
+    const MODULES = [{ id: 'M0 (Starter)', s: 599, e: ksList[0].s - 1 }];
+    ksList.forEach((ks, i) => {
+      const nextStart = i + 1 < ksList.length ? ksList[i + 1].s - 1 : SEQ_LEN;
+      MODULES.push({ id: `M${i + 1}`, s: ks.s, e: nextStart });
+    });
+
+    let winStart = 500;
+    let winEnd = 4700;
+    let activeFilter = 'ALL';
+    let hitBoxes = [];
+    let selectedItem = null;
+
+    const ovCanvas = document.getElementById('overviewCanvas');
+    const zmCanvas = document.getElementById('zoomCanvas');
+    const winReadout = document.getElementById('windowReadout');
+    const inspector = document.getElementById('inspector');
+
+    function themePalette() {
+      const cs = getComputedStyle(document.documentElement);
+      const isLight = document.documentElement.classList.contains('light');
+      return {
+        fg: cs.getPropertyValue('--foreground').trim() || (isLight ? '#111827' : '#f3f4f6'),
+        muted: cs.getPropertyValue('--muted-foreground').trim() || (isLight ? '#6b7280' : '#9ca3af'),
+        card: cs.getPropertyValue('--card').trim() || (isLight ? '#f9fafb' : '#18181b'),
+        border: cs.getPropertyValue('--border').trim() || (isLight ? '#d1d5db' : '#3f3f46'),
+        primary: cs.getPropertyValue('--primary').trim() || '#3b82f6',
+        isLight
+      };
+    }
+
+    function matchesFilter(d) {
+      if (activeFilter === 'ALL') return true;
+      if (activeFilter === 'TAILOR') return ['ER', 'FMO', 'cMT', 'CAL', 'CAL_C', 'SpnB'].includes(d.t);
+      return d.t === activeFilter;
+    }
+
+    function setupHiDPI(canvas, cssHeight) {
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.max(280, canvas.clientWidth || canvas.parentElement.clientWidth || 640);
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(cssHeight * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h: cssHeight };
+    }
+
+    function drawOverview() {
+      const { ctx, w, h } = setupHiDPI(ovCanvas, 68);
+      const pal = themePalette();
+      ctx.fillStyle = pal.card;
+      ctx.fillRect(0, 0, w, h);
+
+      const padX = 10;
+      const trackW = w - padX * 2;
+      const xOf = pos => padX + (pos / SEQ_LEN) * trackW;
+
+      // Predictor ceiling reference bars at top
+      const ceilings = [
+        { aa: 2048, label: 'ESMFold (2k)' },
+        { aa: 2700, label: 'AFDB (2.7k)' },
+        { aa: 5120, label: 'AF3 (5.1k)' },
+        { aa: 34350, label: 'Human Titin (34.4k)' }
+      ];
+      ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ceilings.forEach(c => {
+        const cx = xOf(c.aa);
+        ctx.strokeStyle = pal.border;
+        ctx.setLineDash([2, 2]);
+        ctx.beginPath();
+        ctx.moveTo(cx, 4);
+        ctx.lineTo(cx, h - 6);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      });
+      // Sparse non-overlapping ceiling labels
+      ctx.fillStyle = pal.muted;
+      ctx.textBaseline = 'top';
+      if (w >= 520) {
+        ctx.fillText('AFDB 2.7k', xOf(2700) + 3, 4);
+        ctx.fillText('AF3 5.1k', xOf(5120) + 3, 17);
+      } else {
+        ctx.fillText('AF3 5.1k', xOf(5120) + 3, 4);
+      }
+      ctx.textAlign = 'right';
+      ctx.fillText('Titin 34.4k', xOf(34350) - 4, 4);
+      ctx.textAlign = 'left';
+
+      // Backbone
+      const barY = 42;
+      ctx.strokeStyle = pal.border;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(padX, barY);
+      ctx.lineTo(padX + trackW, barY);
+      ctx.stroke();
+
+      // Domains on overview
+      DATA.domains.forEach(d => {
+        const x1 = xOf(d.s);
+        const x2 = Math.max(x1 + 1.2, xOf(d.e));
+        ctx.globalAlpha = matchesFilter(d) ? 0.95 : 0.18;
+        ctx.fillStyle = COLORS[d.t] || '#64748b';
+        ctx.fillRect(x1, barY - 9, x2 - x1, 18);
+      });
+      ctx.globalAlpha = 1;
+
+      // Active viewport brush
+      const bx1 = xOf(winStart);
+      const bx2 = Math.max(bx1 + 8, xOf(winEnd));
+      ctx.fillStyle = pal.isLight ? 'rgba(59,130,246,0.16)' : 'rgba(96,165,250,0.20)';
+      ctx.fillRect(bx1, 28, bx2 - bx1, 32);
+      ctx.strokeStyle = pal.primary;
+      ctx.lineWidth = 1.75;
+      ctx.strokeRect(bx1, 28, bx2 - bx1, 32);
+
+      winReadout.textContent = `Window: ${Math.round(winStart).toLocaleString()} – ${Math.round(winEnd).toLocaleString()} aa`;
+    }
+
+    function drawZoom() {
+      const { ctx, w, h } = setupHiDPI(zmCanvas, 136);
+      const pal = themePalette();
+      ctx.fillStyle = pal.card;
+      ctx.fillRect(0, 0, w, h);
+
+      hitBoxes = [];
+      const padX = 12;
+      const trackW = w - padX * 2;
+      const span = Math.max(400, winEnd - winStart);
+      const xOf = pos => padX + ((pos - winStart) / span) * trackW;
+
+      // Residue ruler ticks
+      const step = span <= 2500 ? 250 : span <= 6000 ? 500 : 1000;
+      const firstTick = Math.ceil(winStart / step) * step;
+      ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillStyle = pal.muted;
+      ctx.strokeStyle = pal.border;
+      ctx.lineWidth = 1;
+      for (let t = firstTick; t <= winEnd; t += step) {
+        const tx = xOf(t);
+        ctx.beginPath();
+        ctx.moveTo(tx, h - 18);
+        ctx.lineTo(tx, h - 13);
+        ctx.stroke();
+        if (tx > 34 && tx < w - 34) {
+          ctx.textAlign = 'center';
+          ctx.fillText(t.toLocaleString(), tx, h - 3);
+        }
+      }
+      ctx.textAlign = 'left';
+
+      // Module brackets along top
+      MODULES.forEach((m, idx) => {
+        if (m.e < winStart || m.s > winEnd) return;
+        const mx1 = Math.max(padX, xOf(m.s));
+        const mx2 = Math.min(padX + trackW, xOf(m.e));
+        if (mx2 - mx1 < 18) return;
+        ctx.fillStyle = idx % 2 === 0
+          ? (pal.isLight ? 'rgba(128,128,128,0.07)' : 'rgba(255,255,255,0.04)')
+          : 'transparent';
+        ctx.fillRect(mx1, 6, mx2 - mx1, h - 26);
+        ctx.strokeStyle = pal.border;
+        ctx.beginPath();
+        ctx.moveTo(mx1, 18);
+        ctx.lineTo(mx2, 18);
+        ctx.stroke();
+        if (mx2 - mx1 >= 34) {
+          ctx.fillStyle = pal.muted;
+          ctx.font = '12px sans-serif';
+          ctx.fillText(m.id, mx1 + 4, 15);
+        }
+      });
+
+      // Central polypeptide backbone
+      const midY = 72;
+      ctx.strokeStyle = pal.muted;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(padX, midY);
+      ctx.lineTo(padX + trackW, midY);
+      ctx.stroke();
+
+      // Catalytic & Ppant site pins (drawn behind/above domain blocks)
+      DATA.sites.forEach(st => {
+        if (st.p < winStart || st.p > winEnd) return;
+        const sx = xOf(st.p);
+        const isPP = st.k === 'PP';
+        const pinY = isPP ? midY - 30 : midY + 30;
+        ctx.strokeStyle = isPP ? '#f59e0b' : '#ef4444';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(sx, midY);
+        ctx.lineTo(sx, pinY);
+        ctx.stroke();
+
+        ctx.fillStyle = isPP ? '#f59e0b' : '#ef4444';
+        ctx.beginPath();
+        ctx.arc(sx, pinY, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+
+        hitBoxes.push({
+          x1: sx - 6, y1: Math.min(midY, pinY) - 6,
+          x2: sx + 6, y2: Math.max(midY, pinY) + 6,
+          kind: 'site', item: st
+        });
+      });
+
+      // Domain blocks
+      DATA.domains.forEach(d => {
+        if (d.e < winStart || d.s > winEnd) return;
+        const x1 = Math.max(padX, xOf(d.s));
+        const x2 = Math.min(padX + trackW, Math.max(x1 + 4, xOf(d.e)));
+        const active = matchesFilter(d);
+        const isSel = selectedItem && selectedItem === d;
+        ctx.globalAlpha = active ? 1 : 0.2;
+        ctx.fillStyle = COLORS[d.t] || '#64748b';
+
+        const bh = d.t === 'ACP' ? 24 : 30;
+        const by = midY - bh / 2;
+        ctx.beginPath();
+        ctx.roundRect(x1, by, x2 - x1, bh, 4);
+        ctx.fill();
+
+        if (isSel) {
+          ctx.strokeStyle = pal.fg;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+
+        const lbl = SHORT_LABEL(d);
+        if (x2 - x1 >= 28 && active) {
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 12px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(lbl, (x1 + x2) / 2, midY, x2 - x1 - 4);
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'alphabetic';
+        }
+
+        hitBoxes.push({ x1, y1: by, x2, y2: by + bh, kind: 'domain', item: d });
+      });
+      ctx.globalAlpha = 1;
+    }
+
+    function render() {
+      drawOverview();
+      drawZoom();
+    }
+
+    function formatItem(hit) {
+      if (!hit) return;
+      if (hit.kind === 'domain') {
+        const d = hit.item;
+        const mod = MODULES.find(m => d.s >= m.s && d.s <= m.e);
+        const innerSites = DATA.sites.filter(s => s.p >= d.s && s.p <= d.e)
+          .map(s => `${s.aa}${s.p} (${s.k === 'PP' ? 'Ppant-Ser' : s.d.split(';')[0]})`);
+        const siteTxt = innerSites.length ? ` · Sites: ${innerSites.join(', ')}` : '';
+        inspector.innerHTML = `<span class="font-semibold">${d.n}</span> <span class="font-mono text-[var(--muted-foreground)]">[${d.ipr} · ${d.s.toLocaleString()}–${d.e.toLocaleString()} aa · ${d.e - d.s + 1} aa · ${mod ? mod.id : ''}]${siteTxt}</span>`;
+      } else {
+        const s = hit.item;
+        const badge = s.k === 'PP' ? '4\'-Phosphopantetheine Carrier Site' : 'Catalytic Active Site';
+        inspector.innerHTML = `<span class="font-semibold">${badge}: ${s.aa}${s.p.toLocaleString()}</span> <span class="text-[var(--muted-foreground)]">— ${s.d} (UniProt A0AB34IYJ6)</span>`;
+      }
+    }
+
+    function findHit(mx, my) {
+      // Prefer sites when directly hovered, else domains
+      for (let i = hitBoxes.length - 1; i >= 0; i--) {
+        const b = hitBoxes[i];
+        if (b.kind === 'site' && mx >= b.x1 && mx <= b.x2 && my >= b.y1 && my <= b.y2) return b;
+      }
+      for (let i = hitBoxes.length - 1; i >= 0; i--) {
+        const b = hitBoxes[i];
+        if (b.kind === 'domain' && mx >= b.x1 && mx <= b.x2 && my >= b.y1 && my <= b.y2) return b;
+      }
+      return null;
+    }
+
+    zmCanvas.addEventListener('mousemove', e => {
+      const r = zmCanvas.getBoundingClientRect();
+      const hit = findHit(e.clientX - r.left, e.clientY - r.top);
+      if (hit) formatItem(hit);
+    });
+
+    zmCanvas.addEventListener('click', e => {
+      const r = zmCanvas.getBoundingClientRect();
+      const hit = findHit(e.clientX - r.left, e.clientY - r.top);
+      selectedItem = hit && hit.kind === 'domain' ? hit.item : null;
+      if (hit) formatItem(hit);
+      drawZoom();
+    });
+
+    // Wheel zoom on zoomCanvas
+    zmCanvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      const r = zmCanvas.getBoundingClientRect();
+      const frac = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+      const curSpan = winEnd - winStart;
+      const factor = e.deltaY > 0 ? 1.22 : 0.82;
+      const nextSpan = Math.min(SEQ_LEN, Math.max(800, curSpan * factor));
+      const anchor = winStart + frac * curSpan;
+      winStart = Math.max(1, anchor - frac * nextSpan);
+      winEnd = Math.min(SEQ_LEN, winStart + nextSpan);
+      if (winEnd - winStart < nextSpan) winStart = Math.max(1, winEnd - nextSpan);
+      render();
+    }, { passive: false });
+
+    // Drag / click pan on overviewCanvas
+    let dragging = false;
+    function panOverview(clientX) {
+      const r = ovCanvas.getBoundingClientRect();
+      const frac = Math.min(1, Math.max(0, (clientX - r.left - 10) / (r.width - 20)));
+      const center = frac * SEQ_LEN;
+      const span = winEnd - winStart;
+      winStart = Math.max(1, Math.min(SEQ_LEN - span, center - span / 2));
+      winEnd = winStart + span;
+      render();
+    }
+    ovCanvas.addEventListener('pointerdown', e => {
+      dragging = true;
+      ovCanvas.setPointerCapture(e.pointerId);
+      panOverview(e.clientX);
+    });
+    ovCanvas.addEventListener('pointermove', e => { if (dragging) panOverview(e.clientX); });
+    ovCanvas.addEventListener('pointerup', () => { dragging = false; });
+
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const [s, e] = btn.dataset.preset.split(',').map(Number);
+        winStart = s;
+        winEnd = e;
+        document.querySelectorAll('.preset-btn').forEach(b => {
+          b.className = 'preset-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+        });
+        btn.className = 'preset-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] font-medium';
+        render();
+      });
+    });
+
+    document.getElementById('typeFilter').addEventListener('change', e => {
+      activeFilter = e.target.value;
+      render();
+    });
+
+    window.addEventListener('resize', render);
+    window.addEventListener('themechange', render);
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>

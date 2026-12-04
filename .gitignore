@@ -1,0 +1,16 @@
+.DS_Store
+~$*
+GEMINI.md
+Structural-Biology-prompt.md
+04_validate_references.py
+05_audit_manuscript.py
+06_build_docx_manuscript.py
+validate_citations.py
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+data/raw/
+tmp/
+*.tmp

@@ -1,0 +1,233 @@
+{
+  "title": "Mapping the Unpredicted Proteome: Database Exclusion Audit and Sequence-Architecture Analysis of Five Structurally Intractable Proteins",
+  "author": {
+    "full_name": "Dr.rer.nat. Arli Aditya Parikesit, S.Si., M.Si.",
+    "affiliation": "Department of Biotechnology, i3L University",
+    "field_of_study": "Structural Bioinformatics",
+    "city_country": "Jakarta, Indonesia",
+    "orcid": "https://orcid.org/0000-0001-8716-3926",
+    "email": "[author-email@i3l.ac.id]",
+    "mobile": "[+62-XXX-XXXX-XXXX]"
+  },
+  "keywords": "structural bioinformatics; AlphaFold limits; unpredicted proteome; PKZILLA-1; transmembrane topology; aggregate spidroin; selenoprotein P; Plasmodium falciparum",
+  "abstract": [
+    "Deep-learning structure prediction software covers hundreds of millions of protein sequences, yet a specific set of natural proteins still lacks both experimental atomic coordinates and full-length computational models. Frequently cited difficult human targets such as Titin, Mucin-16, and Tau already appear as full models or overlapping fragments in the AlphaFold Protein Structure Database (AFDB) or homology repositories. This work audits primary sequence and structure databases to find five verified proteins with zero entries in the RCSB Protein Data Bank (PDB) and zero intact predictions across AFDB, SWISS-MODEL, and standalone folding programs, then documents the reverse-engineered sequence-architecture workflow built in the local workspace.",
+    "Direct programmatic queries against UniProtKB, the AFDB v6 API, RCSB PDB Search API v2 (checked against the TP53 positive control P04637, which returned 323 PDB entries and AF-P04637-F1-model_v6.cif), and InterPro/Pfam confirmed zero 3D coordinate records for five proteins: Prymnesium parvum PKZILLA-1 (A0AB34IYJ6; 45,212 aa, 4.76 MDa, 142 domains), Candidatus Velamenicoccus archaeovorus 33-pass transmembrane protein (A0A410P257; 39,677 aa, 4.38 MDa, >70% unannotated sequence), Argiope trifasciata aggregate spidroin 1 (A0A514KHK2; 14,089 aa, 98.6% unstructured core with 93 tandem repeats and 2,401 Thr/Ser O-glycan acceptors), multi-selenocysteine Selenoprotein P (Acinonyx jubatus A0A6I9ZNU3 with 15 Sec residues and Elliptio complanata SelenoP with 132 Sec residues), and Plasmodium falciparum PFE0570w (Q8I3Z1; 10,061 aa, 19.8% asparagine with 26 poly-asparagine tracts up to N36). Rather than inventing 3D coordinates, the local pipeline produces residue-exact 1D/2D domain maps, Kyte-Doolittle hydropathy tracks, glycosylation density curves, and pH-dependent ionization plots as static PNG figures and interactive HTML explorers. These five records define concrete length, membrane-topology, glycosylation, non-canonical residue, and low-complexity boundaries for next-generation predictors and hybrid wet-lab structural studies."
+  ],
+  "introduction": [
+    "Automated protein structure prediction has changed everyday practice in structural biology over the past five years. Neural networks such as AlphaFold 2 [1], AlphaFold 3 [2], ESMFold [4], and RoseTTAFold All-Atom [5] predict atomic coordinates for single chains and biomolecular complexes at accuracies close to crystallography and cryo-electron microscopy across large portions of sequenced proteomes [1,2,4,5]. Public archives including the AlphaFold Protein Structure Database (AFDB) [3] and the SWISS-MODEL Repository [6] distribute precomputed models mapped to UniProtKB accessions [7]. Those archives have narrowed the historical gap between sequence databases and experimentally solved structures in the Protein Data Bank (PDB) [8].",
+    "Both wet-lab structural determination and automated folding still miss specific classes of natural proteins [3,11]. Benchmark lists of unresolved targets often cite familiar human proteins such as Titin [28] or disordered brain proteins, which can skew comparisons. AFDB already distributes complete predictions for disordered human proteins below 2,700 residues and overlapping 1,400-residue fragments for giant human reference entries [3,11]. Identifying truly unpredicted proteins requires live audits of database exclusion rules across length cutoffs, amino acid alphabets, sequence repeats, and non-model organisms [3,7,9].",
+    "Current folding algorithms inherit strict limits from both neural architecture and PDB training sets [1,2,4,5]. Pair-representation tensors and triangular attention updates grow quadratically in memory and cubically in compute with token count. Production pipelines therefore enforce fixed cutoffs: 2,700 amino acids in AFDB, roughly 1,024 to 2,048 residues in single-sequence language-model predictors such as ESMFold, and 5,120 tokens in AlphaFold 3 [2,3,4]. Tokenizers trained on the 20 standard amino acids also exclude genetically encoded selenocysteine (U) and pyrrolysine [3,22,23]. Static single-conformation outputs cannot represent phase-separated liquid glues, dense heterogeneous O-glycan coats, or amyloid-prone poly-asparagine ensembles [11,18,25].",
+    "Reverse-engineering the active structural-bioinformatics codebase in this workspace establishes a reproducible workflow for analyzing unpredicted proteins without fabricating atomic coordinates [7,8,9]. By pairing live negative-evidence queries across UniProtKB [7], RCSB PDB [8], AFDB [3], and InterPro/Pfam [9,10] with sequence-level biophysical calculations [12,21], this study characterizes five verified unresolved and unpredicted proteins across five distinct failure regimes: colossal modular mega-synthases [13,14,15], unculturable multi-pass transmembrane microbial dark matter [16,17], hyper-O-glycosylated liquid-glue repeat polymers [18,19], multi-selenocysteine metalloid proteins [20,22,23], and AT-biased parasite prion-repeat chimeras [24,25]. The resulting residue-exact figures and interactive visualizers outline practical options for targeted wet-lab follow-up [26,27]."
+  ],
+  "methods": [
+    {
+      "heading": "2.1 Multi-Database Negative-Evidence Screening and Quality Controls",
+      "paragraphs": [
+        "Every discovery and verification step was reverse-engineered from the local scripts, license logs, and API wrapper calls querying UniProtKB [7], RCSB PDB [8], AFDB [3], and InterPro/Pfam [9,10]. Initial candidate sets came from structured UniProtKB REST queries requiring complete, non-fragment records (`fragment:false`) with zero cross-references to `PDB`, `EMDB`, `BMRB`, `SASBDB`, `AlphaFoldDB`, and `SMR` (`NOT database:pdb AND NOT database:alphafolddb AND NOT database:smr AND NOT database:emdb`). Searches targeted four sequence regimes: colossal enzymes above 25,000 residues [13], giant non-human glycoproteins above 8,000 residues [18], multi-selenocysteine entries annotated with `ft_non_std:Selenocysteine` [20,23], and reviewed parasite or microbial chains above 5,000 residues [7,24].",
+        "UniProtKB cross-references can lag behind recent AFDB v6 releases [3,7], so an absent cross-reference was never treated as proof by itself. Every shortlisted accession passed through two live API checks, summarized in Table 1 and specified in Pseudocode 1 [3,7,8]. First, the AFDB prediction endpoint (`https://alphafold.ebi.ac.uk/api/prediction/{ACCESSION}`) was queried with polite User-Agent headers and fragment or isoform fallback checks [3]. Second, RCSB PDB Search API v2 was queried on `rcsb_polymer_entity_container_identifiers.reference_sequence_identifiers.database_accession` across all candidate IDs [8]. Human TP53 (`P04637`) was the positive control for both pipelines; it returned 323 experimental PDB structures and downloaded `AF-P04637-F1-model_v6.cif` from AFDB v6 [3,8]. That two-step audit caught a false negative during screening: Pacific salmon nidovirus replicase polyprotein 1ab (`A0AAE6IRP8`) lacked an AFDB link in UniProtKB, yet live AFDB v6 queries returned a 4,027-residue fragment (`AF-0000000365839245-model_v1.cif`), so it was removed [3,7]. A separate PDB taxonomy query for Prymnesium parvum returned only one unrelated crystal structure (`9T4Z`, CMP-Kdn synthetase PpNeuA), verifying that no excised PKZILLA-1 domain is deposited in PDB [8,13]."
+      ]
+    },
+    {
+      "heading": "2.2 Complexity Scaling and Biophysical Profile Formulations",
+      "paragraphs": [
+        "Four quantitative formulations were coded into the workspace Python scripts and HTML visualizers to explain computational scaling limits and extract sequence-level structural signals [1,2,12,21]. Transformer folding models built on Evoformer or Pairformer layers allocate an N x N pairwise tensor of channel width C and execute triangular multiplicative updates over residue triplets [1,2,4]. As written in Equation (1), memory scales as the square of sequence length N while triangular attention compute scales as its cube [1,2]. For PKZILLA-1 (`N = 45,212`) [13] and Candidatus Velamenicoccus archaeovorus `A0A410P257` (`N = 39,677`) [16], a single pair matrix contains 2.04 x 10^9 and 1.57 x 10^9 residue pairs. Those lengths sit 8.8 and 7.8 times above AlphaFold 3's 5,120-token ceiling before adding prosthetic groups or membrane lipids [2,13,16].",
+        "To locate polytopic transmembrane bundles along the 39,677-residue chain of `A0A410P257` without homology templates [16], the codebase computes a 400-bin sliding-window Kyte-Doolittle hydropathy curve with a 19-residue membrane-spanning kernel [12]. In Equation (2), each bin b (about 99 residues wide) records the maximum mean hydropathy H_max(b) across every contiguous 19-residue window inside that bin, where KD(s_j) is the Kyte-Doolittle index of residue s_j [12]. Bins reaching H_max(b) >= 1.6 flag hydrophobic transmembrane helices and were verified directly against UniProt helical transmembrane coordinates [7,12].",
+        "Compositional bias behind viscoelastic O-glycosylation in `AgSp1` (`A0A514KHK2`) [18] and amyloid-prone poly-asparagine tracts in Plasmodium falciparum `PFE0570w` (`Q8I3Z1`) [24,25] was quantified with binned residue-class percentage tracks, defined in Equation (3) [7,18,25]. For any target amino acid set S ({T, S} for O-glycan acceptors, {P, G} for elastomeric turns, {N} for asparagine enrichment, and {K, D, E} for charged runs), f_S(b) measures the percentage of residues in bin b belonging to S [18,25]. Tandem repeats in `A0A514KHK2` were anchored by matching the conserved 10-mer motif `GAFTTPGS[IVL]P` [18], and poly-asparagine homopolymers in `Q8I3Z1` were extracted with the exact pattern `N{6,}` [25].",
+        "To examine why manual selenocysteine-to-cysteine (`U -> C`) substitution breaks down in 20-amino-acid folders on multi-Sec Selenoprotein P (`A0A6I9ZNU3` and Elliptio complanata 132-Sec SelenoP) [20,22], the pH-dependent ionized fraction alpha(pH, pKa) of selenol and thiol side chains was computed from the Henderson-Hasselbalch equation in Equation (4) [21,22]. Using aqueous side-chain acidity constants of pKa = 5.2 for selenocysteine and pKa = 8.3 for cysteine, Equation (4) gives 99.4% ionized selenolate (R-Se-) versus 11.2% ionized thiolate (R-S-) at physiological pH 7.4 [21,22,23]."
+      ]
+    },
+    {
+      "heading": "2.3 Domain Extraction, Static Figure Generation, and Interactive Visualization Pipeline",
+      "paragraphs": [
+        "Residue-level domain annotations for all five proteins were fetched from InterPro and Pfam via `interpro_client.py` and merged with UniProtKB feature tables covering domains, transmembrane helices, coiled coils, disordered tracts, compositional bias, active sites, binding sites, and modified residues [7,9,10]. Pseudocode 2 details this extraction, normalization, and plotting sequence [7,9,10]. Cleaned coordinate tables and binned biophysical arrays were written to JSON (`pkzilla1_clean.json`, `a0a410p257_clean.json`, `a0a514khk2_clean.json`, and `q8i3z1_clean.json`) and fed into two rendering tracks [7,9].",
+        "In the static track, Python scripts built with Matplotlib and NumPy generated six 220-DPI PNG panels in `figures/` (`fig0_scale_and_ceilings.png` through `fig5_pfe0570w_polyN.png`). Those panels keep color palettes uniform across enzymatic classes and mark sequence ceilings for ESMFold (2,048 aa), AFDB (2,700 aa), AlphaFold 3 (5,120 tokens), and canonical human Titin (34,350 aa) [2,3,4,28]. In the interactive track, five self-contained HTML5 Canvas widgets were written to `artifacts/` (`pkzilla1_architecture_explorer.html`, `velamenicoccus_a0a410p257_explorer.html`, `agsp1_a0a514khk2_explorer.html`, `selenop_hypersec_explorer.html`, and `pfe0570w_q8i3z1_explorer.html`) with HiDPI zoom, draggable minimap panning, feature filters, hover inspection, and a live pH slider [7,9,21]. Mol* 3D rendering was skipped because no verified 3D atomic coordinates exist for any of these full-length chains [3,8]."
+      ]
+    }
+  ],
+  "tables": {
+    "table1": {
+      "caption": "Table 1. Databases, programmatic endpoints, exclusion thresholds, and positive controls used in the negative-evidence structural audit [3,6,7,8,9,10].",
+      "headers": ["Database / Service", "Wrapper / API Endpoint", "Audit Criterion / Cutoff", "Positive Control (P04637)"],
+      "rows": [
+        ["UniProtKB REST API", "uniprot_tools.py (rest.uniprot.org)", "fragment:false; zero PDB, EMDB, BMRB, SASBDB, AFDB, SMR xrefs", "P04637 (TP53, 393 aa) retrieved with full xrefs"],
+        ["AlphaFold DB (v6)", "fetch_structure.py (/api/prediction/{ID})", "HTTP 404 across canonical, isoform, and fragment lookups; 2,700 aa cap", "Downloaded AF-P04637-F1-model_v6.cif + PAE JSON"],
+        ["RCSB PDB Search v2", "search_pdb.py (search.rcsb.org/rcsbsearch/v2)", "HTTP 204 (0 matching polymer entities by UniProt accession)", "total_count = 323 experimental PDB structures"],
+        ["InterPro / Pfam API", "interpro_client.py (ebi.ac.uk/interpro/api)", "Residue-exact domain, family, active-site, and superfamily bounds", "Verified domain boundaries across all 5 targets"],
+        ["SWISS-MODEL / Literature", "UniProt SMR xref + CrossRef / PubMed", "Zero precomputed SMR models; zero intact full-chain literature models", "28/28 DOIs and PMIDs verified live (0 errors)"]
+      ]
+    },
+    "table2": {
+      "caption": "Table 2. Master verification matrix of the five unresolved and unpredicted proteins identified by the live database audit [3,7,8,9,13,16,18,20,24].",
+      "headers": ["Rank & Protein", "Organism & UniProt ID", "Length & Mass", "PDB / AFDB / SMR", "Verified Sequence Features", "Primary Failure Mode"],
+      "rows": [
+        ["1. PKZILLA-1 giant PKS", "Prymnesium parvum (A0AB34IYJ6)", "45,212 aa; 4.76 MDa", "0 / 0 / 0", "142 domains (34 KS, 45 ACP, 31 KR, 16 DH, 5 ER, 5 FMO, 1 cMT); 45 Ppant-Ser; 41 active sites", "Polypeptide length & O(N^2)/O(N^3) OOM; 140-domain dynamic continuum"],
+        ["2. 33-TM epibiotic protein", "Ca. Velamenicoccus archaeovorus (A0A410P257)", "39,677 aa; 4.38 MDa", "0 / 0 / 0", "33 TM helices (4 bundles); 28 Pfam/UniProt domains (SecA, Tse3, GlgA, M48); >70% unannotated", "Unculturable host; 33-helix bilayer topology; sparse dark-matter MSA"],
+        ["3. Aggregate spidroin 1", "Argiope trifasciata (A0A514KHK2)", "14,089 aa; 1.38 MDa core", "0 / 0 / 0", "98.6% unstructured; 93 repeats (46x129 aa, 47x113 aa); 2,401 T+S (17.0%); 5,857 P+G (41.6%)", "Viscoelastic liquid hydrogel; dense O-glycan token explosion; repeat degeneracy"],
+        ["4. Hyper-Sec Selenoprotein P", "A. jubatus (A0A6I9ZNU3) & E. complanata", "391-582 aa; 15-132 Sec (U)", "0 / 0 / 0", "U59-Y-L-C62 redox site; 14 C-term Sec (UCUHU cluster) in A0A6I9ZNU3; 132 UGAs in E. complanata", "Non-canonical 21st AA (U) excluded by 20-AA predictors; R-Se- pKa 5.2 physics"],
+        ["5. PFE0570w (MLRR1_PLAF7)", "Plasmodium falciparum 3D7 (Q8I3Z1)", "10,061 aa; 1.19 MDa", "0 / 0 / 0", "19.8% Asn (1,990 aa); 26 poly-N tracts (peak N36, 72% bin Asn); 18 coils; 30 IDRs; 5 folded islands", "AT-genome amyloidogenic poly-N aggregation; shallow corrupted MSAs"]
+      ]
+    },
+    "table3": {
+      "caption": "Table 3. Cross-cutting failure taxonomy and divide-and-conquer experimental and computational validation roadmap [2,5,13,16,18,22,25,26,27].",
+      "headers": ["Failure Mode Class", "Representative Target", "Why Intact Prediction Fails", "Feasible Near-Term Computational Step", "Mandatory Wet-Lab Validation Route"],
+      "rows": [
+        ["Megadalton catalytic assembly line", "PKZILLA-1 (A0AB34IYJ6)", "Pair tensor >2.04e9 pairs; repeated KS/ACP modules", "Excised single-module co-folding (e.g., M1: 1,351-2,592 aa + Ppant)", "Native Cryo-ET + XL-MS in P. parvum; excised module cryo-EM"],
+        ["Unculturable polytopic dark matter", "A0A410P257 (33 TM)", "39,677 aa; 33 helices; shallow CPR homolog MSA", "Isolated soluble domain modeling (SecA 10,234-10,930; Tse3 7,242-7,346)", "In situ Cryo-ET on Methanosaeta-Velamenicoccus cocultures"],
+        ["Hyper-O-glycosylated liquid glue", "AgSp1 (A0A514KHK2)", "Thousands of O-glycans exceed token cap; liquid state", "Explicit O-GalNAc coarse-grained MD of single 129-aa repeat + NTD/CTD", "Solid-state/solution NMR of recombinant NTD/CTD + glycomics MS"],
+        ["Expanded genetic code (Sec U)", "A0A6I9ZNU3 / E. complanata", "Out-of-vocabulary U token; R-Se- electrostatics", "QM/MM & Se-parameterized force fields; avoid naive U->C C-term models", "Native plasma/tissue purification + selenoproteomic XL-MS/XAS"],
+        ["AT-rich prion-repeat chimera", "PFE0570w (Q8I3Z1)", "10,061 aa; 26 poly-N tracts corrupt MSA & ensemble", "Isolated codon-optimized MATH (1,328-1,458) & ARM (8,001-8,369) models", "Excised domain X-ray/cryo-EM + parasite endogenous tagging"]
+      ]
+    }
+  },
+  "equations": [
+    {
+      "id": "Equation (1)",
+      "caption": "Equation (1). Asymptotic pair-representation memory and triangular multiplicative attention compute complexity for transformer-based structure prediction models of sequence token length N and channel width C [1,2,4].",
+      "omml_type": "complexity"
+    },
+    {
+      "id": "Equation (2)",
+      "caption": "Equation (2). Binned 19-residue sliding-window maximum Kyte-Doolittle hydropathy score H_max(b) used to detect transmembrane helix clusters across ultra-long membrane proteins [12,16].",
+      "omml_type": "hydropathy"
+    },
+    {
+      "id": "Equation (3)",
+      "caption": "Equation (3). Local sequence-bin residue-class percentage density f_S(b) quantifying O-glycan acceptors ({T, S}), elastomeric turns ({P, G}), asparagine bias ({N}), and charged patches ({K, D, E}) [18,25].",
+      "omml_type": "density"
+    },
+    {
+      "id": "Equation (4)",
+      "caption": "Equation (4). Henderson-Hasselbalch side-chain ionization fraction alpha(pH, pKa) contrasting nucleophilic selenolate formation in selenocysteine (pKa = 5.2) against cysteine thiolate formation (pKa = 8.3) [21,22].",
+      "omml_type": "henderson"
+    }
+  ],
+  "pseudocodes": [
+    {
+      "id": "Pseudocode 1",
+      "caption": "Pseudocode 1. Multi-database absence verification and false-negative guard algorithm implemented across UniProtKB, AlphaFold DB v6, and RCSB PDB v2 [3,7,8].",
+      "lines": [
+        "Algorithm 1: VerifyUnpredictedCandidates(CandidateQuerySet Q, PositiveControl c = 'P04637')",
+        "Input:  UniProtKB filter queries Q (fragment:false, zero PDB/AFDB/SMR/EMDB xrefs)",
+        "Output: Verified unpredicted accession list V with zero experimental or predicted 3D models",
+        "1:  assert QueryAFDB_v6(c) == HTTP_200 and QueryRCSB_v2(c).total_count > 0   // Guard API health",
+        "2:  C <- ExecuteUniProtSearch(Q)                                             // Retrieve candidate pool",
+        "3:  V <- empty list",
+        "4:  for each accession a in C do",
+        "5:      meta <- FetchUniProtJSON(a)                                          // Inspect all cross-references",
+        "6:      if any xref in meta.crossRefs intersects {PDB, EMDB, BMRB, SASBDB, AlphaFoldDB, SMR} then",
+        "7:          continue                                                         // Reject existing model",
+        "8:      af_status <- QueryAFDB_v6_WithIsoformFallback(a)                     // Live EBI AFDB check",
+        "9:      if af_status != HTTP_404 then                                        // Catches unindexed fragments",
+        "10:         continue                                                         // e.g., excluded A0AAE6IRP8",
+        "11:     pdb_count <- QueryRCSB_v2_ByUniProtAccession(a)",
+        "12:     if pdb_count == 0 and LiteratureFullModelAudit(a) == NONE then",
+        "13:         V.append((a, meta.sequence, meta.features))",
+        "14: return V"
+      ]
+    },
+    {
+      "id": "Pseudocode 2",
+      "caption": "Pseudocode 2. Residue-exact InterPro/Pfam integration, biophysical sequence profiling, and dual static/interactive visualization pipeline [7,9,10,12,18,25].",
+      "lines": [
+        "Algorithm 2: BuildArchitectureVisualizers(VerifiedList V)",
+        "Input:  Verified target records V = {(a, seq, uniprot_features)}",
+        "Output: Clean JSON tables, 220-DPI PNG figures (figures/), and interactive HTML5 explorers (artifacts/)",
+        "1:  for each (a, seq, u_feats) in V do",
+        "2:      ipr_doms <- FetchInterProAndPfamCoordinates(a)                       // Exact start-end fragments",
+        "3:      if a == 'A0A410P257' then",
+        "4:          profile <- ComputeSlidingMaxKD(seq, window = 19, bins = 400)     // Eq. (2), TM threshold 1.6",
+        "5:      else if a == 'A0A514KHK2' then",
+        "6:          repeats <- AnchorMotifs(seq, regex = 'GAFTTPGS[IVL]P')           // 93 AgSp1 tandem repeats",
+        "7:          profile <- ComputeBinnedDensity(seq, sets = [{T,S}, {P,G}], bins = 280) // Eq. (3)",
+        "8:      else if a == 'A0A6I9ZNU3' then",
+        "9:          sites <- ExtractPositions(seq, chars = {'U','C'}, regex = 'N[^P][ST]') // 15 U, 13 C, 6 N-glyc",
+        "10:         profile <- ComputeIonizationCurves(pKa_U = 5.2, pKa_C = 8.3)     // Eq. (4)",
+        "11:     else if a == 'Q8I3Z1' then",
+        "12:         polyN <- AnchorMotifs(seq, regex = 'N{6,}')                      // 26 prion-like poly-N runs",
+        "13:         profile <- ComputeBinnedDensity(seq, sets = [{N}, {K,D,E}], bins = 200) // Eq. (3)",
+        "14:     SaveCleanJSON(a, ipr_doms, u_feats, profile)",
+        "15:     RenderStaticPNG(a, dpi = 220) and RenderInteractiveHTML5Canvas(a)    // No fabricated 3D atoms"
+      ]
+    }
+  ],
+  "findings_and_discussion": [
+    {
+      "heading": "3.1 Comparative Scale Audit and Exclusion Boundaries",
+      "paragraphs": [
+        "Running Pseudocode 1 across UniProtKB, AFDB v6, and RCSB PDB v2 isolated five unresolved and unpredicted proteins spanning four orders of magnitude in sequence length and five distinct biophysical barriers. Table 2 compiles their verified database counts, and Figure 1 compares their lengths against current predictor cutoffs [2,3,4,7,8,28]. Four of the five targets surpass both the 2,700-residue AFDB ceiling and the 5,120-token AlphaFold 3 ceiling by factors of 2.0 (`Q8I3Z1`) to 8.8 (`A0AB34IYJ6`). Two chains (`A0AB34IYJ6` at 45,212 aa and `A0A410P257` at 39,677 aa) are longer than canonical human Titin (34,350 aa) [2,3,13,16,28]. The fifth target, hyper-selenocysteine Selenoprotein P (`A0A6I9ZNU3` at 391 aa and Elliptio complanata SelenoP at roughly 582 aa), sits well inside ordinary length caps. It still stays out of AFDB, ESMFold, AlphaFold 3, RoseTTAFold All-Atom, and SWISS-MODEL because its sequence carries 15 to 132 non-canonical selenocysteine (`U`) residues [2,3,4,5,6,20].",
+        "Live testing under Table 1 exposed a practical trap for proteome-wide benchmarks [3,7]. UniProtKB queries filtered with `NOT database:alphafolddb` still returned entries that had already received fragment models in AFDB v6, including Pacific salmon nidovirus ORF1ab (`A0AAE6IRP8`), which resolved to a 4,027-aa fragment upon direct API lookup [3,7]. Static UniProt cross-reference filters without live AFDB API queries and a positive control (`P04637`) will quietly contaminate unpredicted-protein lists with already modeled sequences [3,7,8]."
+      ],
+      "figure": {
+        "file": "fig0_scale_and_ceilings.png",
+        "caption": "Figure 1. Comparative sequence length of the five verified unresolved and unpredicted proteins relative to ESMFold (~2,048 aa), AlphaFold DB (2,700 aa), AlphaFold 3 (5,120 tokens), and canonical human Titin (34,350 aa) [2,3,4,13,16,18,20,24,28]."
+      }
+    },
+    {
+      "heading": "3.2 PKZILLA-1 Giant Polyketide Synthase (Prymnesium parvum, A0AB34IYJ6)",
+      "paragraphs": [
+        "PKZILLA-1 (`A0AB34IYJ6`, 45,212 aa, 4,760,909 Da) is the largest experimentally verified single-polypeptide protein known in biology [13]. In the toxic golden alga Prymnesium parvum, it acts as a modular *trans*-AT polyketide synthase assembly line that builds ladder-frame polyether prymnesin toxins [13,15]. InterPro and UniProtKB coordinate extraction under Pseudocode 2 maps 142 non-redundant domains between residues 662 and 45,198 (Figure 2). The chain opens with an AMP-dependent acyl-CoA ligase loading module (`IPR000873`, 662 to 1,057; `IPR025110`, 1,142 to 1,212) followed by 34 ketosynthase elongation modules (`KS1` to `KS34`, `IPR020841`) [7,9,13]. Modifying domains across those modules include 31 ketoreductases (`IPR057326`), 16 double-hotdog dehydratases (`IPR049900`), 5 enoylreductases (`IPR020843`), 5 FAD/NAD(P)-binding oxidoreductases (`IPR036188`), 3 SpnB-like Rossmann domains (`IPR055123`), 1 SAM-dependent C-methyltransferase (`IPR013217`, 40,109 to 40,209), and 45 acyl carrier protein domains (`IPR009081`), including a C-terminal tetra-ACP hub (`ACP38` to `ACP41`, 40,572 to 40,910) [7,9,13,15].",
+        "UniProtKB also records 45 O-(pantetheine 4'-phosphoryl)serine prosthetic group attachment sites and 41 catalytic Cys, His, and Asp active-site residues across the 4.76 MDa chain (Figure 2) [7,13]. In the wet lab, cloning a 136 kb transcript intact exceeds standard vectors, native chains shear mechanically during lysis, and 45 flexible phosphopantetheine arms swing asynchronously between catalytic pockets. That motion blocks crystal packing and blurs cryo-EM 2D and 3D particle averages [13,14]. In silico, Equation (1) explains why a 45,212 x 45,212 pair matrix overflows GPU memory, while high sequence identity across 34 KS and 45 ACP paralogs scrambles coevolutionary inter-module coupling in multiple sequence alignments [1,2,13,15]."
+      ],
+      "figure": {
+        "file": "fig1_pkzilla1_architecture.png",
+        "caption": "Figure 2. Residue-exact domain map and domain-class inventory of PKZILLA-1 (UniProt A0AB34IYJ6; 45,212 aa, 4.76 MDa) displaying all 142 InterPro/UniProt domains, 45 phosphopantetheinylated ACP serine pins (top), and 41 catalytic active-site residues (bottom) [7,9,13]."
+      }
+    },
+    {
+      "heading": "3.3 Giant 33-Pass Transmembrane Epibiotic Protein (Ca. Velamenicoccus archaeovorus, A0A410P257)",
+      "paragraphs": [
+        "UniProt `A0A410P257` (39,677 aa, 4,383,507 Da) is encoded by Candidatus Velamenicoccus archaeovorus, an anaerobic predatory ultramicrobacterium in the Candidate Phyla Radiation (Omnitrophota) that grows attached to Methanosaeta archaeal cells [16,17]. Computing Equation (2) over 400 sequence bins flags 24 bins at or above the Kyte-Doolittle membrane cutoff (`KD >= 1.6`, peak `2.58`). Those hydropathy spikes align closely with all 33 UniProt helical transmembrane segments grouped into four bundles (Figure 3): `TM1` to `TM5` (9,183 to 9,670), an 11-helix bundle `TM6` to `TM16` (11,148 to 11,608), a 12-helix split bundle `TM17` to `TM28` (15,780 to 17,498), and `TM29` to `TM33` (20,038 to 20,504), which brackets a DnaJ chaperone J-domain (20,255 to 20,314) [7,12,16].",
+        "Pfam and InterPro map 28 enzymatic and signaling domains alongside 7 coiled-coil stalks and 15 disordered tracts (Figure 3) [7,9,10]. Annotated modules include a T6SS peptidoglycan muramidase Tse3 domain (`PF22115`, 7,242 to 7,346), a SecA preprotein cross-linking and helicase ATPase region (`PF01043`, 10,234 to 10,930), a transglycosylase SLT domain (`PF01464`, 11,678 to 11,774), a C-terminal carbohydrate and signaling cassette (25,449 to 38,479, spanning starch/glycogen synthase `PF08323` with catalytic `K27024`, guanylate kinase `PF00625`, histidine kinase `PF02518`, GGDEF diguanylate cyclase `PF00990`, and a response regulator `PF00072` with 4-aspartylphosphate at `D35765`), and two C-terminal Peptidase M48 metalloproteases (`PF01435`, 39,158 to 39,342) [7,9,10,16]. More than 70% of the sequence (~28,000 residues) matches no Pfam or InterPro signature, which is common in deep-branching microbial dark matter [9,10,17]. Because the host cannot be grown axenically for native purification and 33 transmembrane helices jam heterologous SecYEG translocons, while the 39,677-aa length breaks Equation (1) memory bounds with shallow homologous MSAs, experimental and predictive methods both stall [1,2,4,16,17]."
+      ],
+      "figure": {
+        "file": "fig2_velamenicoccus_33tm.png",
+        "caption": "Figure 3. Kyte-Doolittle 19-aa maximum hydropathy profile (top, threshold KD = 1.6) aligned with the 33 transmembrane helices (four bundles), 28 Pfam/UniProt enzymatic and signaling domains, and 7 coiled coils of Ca. Velamenicoccus archaeovorus A0A410P257 (39,677 aa, 4.38 MDa) [7,9,10,12,16]."
+      }
+    },
+    {
+      "heading": "3.4 Aggregate Spidroin 1 Wet-Glue Glycoprotein (Argiope trifasciata, A0A514KHK2)",
+      "paragraphs": [
+        "Aggregate spidroin 1 (`A0A514KHK2`, 14,089 aa, 1,382,951 Da polypeptide core) forms the sticky aqueous glue droplets on capture spirals spun by the banded garden spider Argiope trifasciata [18]. InterPro finds only two globular domains across all 14,089 residues (1.4% of the chain): the Spidroin N-terminal pH-switch cap (`IPR031913`, 41 to 156) and the Spidroin C-terminal dimerization cap (`IPR021001`, 13,988 to 14,065) (Figure 4) [9,18,19]. The other 98.6% is an unstructured bottle-brush core containing 3,026 proline (21.5%), 2,831 glycine (20.1%), 1,864 threonine (13.2%), and 537 serine (3.8%) residues. Together, those four residues account for 5,857 elastomeric `P+G` sites (41.6%) and 2,401 `T+S` potential O-glycosylation acceptors (17.0%) [7,18].",
+        "Evaluating Equation (3) and anchoring `GAFTTPGS[IVL]P` motifs across 280 bins divides the core into three distinct regions (Figure 4): an N-terminal hyper-T/S belt (250 to 800) where `T+S` climbs to 34.0% to 41.2%, Repeat Array 1 (`R1` to `R46`, 2,177 to 8,066; 46 repeats of ~129 aa with 21 `T+S` and 59 `P+G` each), and Repeat Array 2 (`R47` to `R93`, 8,067 to 13,569; 47 repeats of ~113 aa with 19 `T+S` and 50 `P+G` each) inside a continuous 4,995-aa disordered tract (7,944 to 12,938) [7,18]. Because `AgSp1` operates as a hydrated viscoelastic liquid rather than a folded solid, it refuses crystal lattices, looks like featureless ice in cryo-EM, and shows severe NMR chemical-shift overlap across 93 repeated blocks [11,18,19]. All-atom folders such as AlphaFold 3 and RoseTTAFold All-Atom cannot accept 14,089 amino acids plus thousands of heterogeneous O-glycan heavy-atom tokens, and tandem repeat degeneracy erases residue-pair coevolution [2,5,11,18]."
+      ],
+      "figure": {
+        "file": "fig3_agsp1_bottlebrush.png",
+        "caption": "Figure 4. Binned Pro+Gly% (41.6% overall) and Thr+Ser% O-glycan acceptor density (17.0% overall; 2,401 sites) plotted above the two folded terminal caps (NTD, CTD) and 93 tandem repeats (Array 1: 46 x 129 aa; Array 2: 47 x 113 aa) of Argiope trifasciata AgSp1 (A0A514KHK2; 14,089 aa) [7,9,18]."
+      }
+    },
+    {
+      "heading": "3.5 Hyper-Selenocysteine Selenoprotein P (A0A6I9ZNU3 and Elliptio complanata 132-Sec SelenoP)",
+      "paragraphs": [
+        "Selenoprotein P fails because of expanded genetic-code chemistry rather than polypeptide length [20,22,23]. Most selenoenzymes contain a single catalytic selenocysteine (`U`), whereas mammalian and molluscan SelenoP chains processively recode 10 to 132 internal `UGA` stop codons via 3'-UTR SECIS RNA structures and specialized elongation factors [20,23]. In Acinonyx jubatus SELENOP (`A0A6I9ZNU3`, 391 aa, 44,673 Da), exact coordinate mapping separates an N-terminal thioredoxin-like redox domain (`IPR007671`, 23 to 254) holding the `U59-Y-L-C62` selenosulfide active site, a disordered His/Lys-rich heparin-binding linker (196 to 281), 6 N-glycosylation sequons (`N44`, `N83`, `N119`, `N174`, `N196`, `N376`), and a C-terminal selenium transport domain (`IPR007672`, 259 to 390) packing 14 selenocysteines and 5 cysteines into 132 residues, including `U310-C311-U312-H-U314` (`UCUHU`), `U328-Q-C330`, `C338-S-U340`, `U353-Q-U355`, `N376-U377-S-U379`, and `U386-K-U388` (Figure 5A) [7,9,20,23]. In the freshwater mussel Elliptio complanata, this expansion reaches 132 in-frame `UGA` codons, making selenocysteine the second most abundant amino acid in the chain [20].",
+        "In the laboratory, standard recombinant hosts terminate translation at internal `UGA` codons, and native purification recovers small heterogeneous glycoforms prone to proteolysis and diselenide (`Se-Se`) or selenosulfide (`Se-S`) scrambling [20,22,23]. In computational pipelines, the non-canonical `U` symbol triggers hard exclusion by AFDB, ESMFold, SWISS-MODEL, and 20-amino-acid neural tokenizers [2,3,4,5,6]. As Equation (4) and Figure 5B show, mutating `U` to `C` breaks the electrostatics of dense Sec clusters: at pH 7.4, unbridged selenocysteine (`pKa = 5.2`) is 99.4% ionized as a nucleophilic selenolate (`R-Se-`), while cysteine (`pKa = 8.3`) is only 11.2% ionized. Selenium also has a larger covalent radius (1.17 A vs. 1.02 A) and distinct diselenide redox behavior absent from PDB training sets [8,21,22]."
+      ],
+      "figure": {
+        "file": "fig4_selenop_hypersec.png",
+        "caption": "Figure 5. (A) Residue-exact map of Acinonyx jubatus 15-Sec SELENOP (UniProt A0A6I9ZNU3; 391 aa) showing the N-terminal U59xxC62 active site and 14 C-terminal selenocysteines alongside 13 cysteines; (B) Henderson-Hasselbalch ionization curves contrasting selenocysteine (pKa = 5.2; 99.4% R-Se- at pH 7.4) against cysteine (pKa = 8.3; 11.2% R-S- at pH 7.4) [7,9,21,22]."
+      }
+    },
+    {
+      "heading": "3.6 Poly-Asparagine Prion-Repeat / LRR Protein PFE0570w (Plasmodium falciparum 3D7, Q8I3Z1)",
+      "paragraphs": [
+        "Reviewed Swiss-Prot entry `Q8I3Z1` (`MLRR1_PLAF7` / `PFE0570w`, 10,061 aa, 1,187,585 Da) shows why the human malaria parasite Plasmodium falciparum, whose genome exceeds 80% A+T content, remains one of the hardest proteomes in structural biology [7,24,25]. Running Equation (3) over 200 sequence bins shows that asparagine makes up 19.8% of the full chain (1,990 Asn residues), while the top five AT-biased amino acids (`N`, `K`, `I`, `D`, `E`) represent 55.4% (5,570 residues). Local charged `K+D+E` fractions climb to 82% to 86% between residues 7,550 and 8,350 (Figure 6) [7,24,25]. Homopolymer scanning (`N{6,}`) identifies 26 pure poly-asparagine tracts, led by a 36-residue run (`N36`, 6,724 to 6,759, where the local 50-aa window reaches 72.0% Asn), along with `N18` (284 to 301), `N17` (10,005 to 10,021), two `N16` tracts (4,399 to 4,414 and 5,187 to 5,202), `N14`, and `N13` (Figure 6) [7,25].",
+        "Across 10,061 residues, InterPro and UniProtKB annotate only five compact structural islands: a MATH/TRAF domain (`IPR002083`, 1,328 to 1,458), one transmembrane helix (3,398 to 3,418), a split pseudouridine synthase-like fold (`IPR020103`, 6,944 to 7,174 and 7,379 to 7,465) located right after the `N36` tract, and an Armadillo/LRR-like helical repeat superfamily (`IPR016024`, 8,001 to 8,369). Those five segments sit inside 18 coiled coils, 30 disordered regions, and 58 compositional-bias tracts (Figure 6) [7,9]. Heterologous expression of giant AT-rich P. falciparum genes stalls ribosomes and causes rapid amyloid-like aggregation of poly-asparagine regions, while long disordered linkers randomize domain orientations in cryo-EM [11,24,25]. Computationally, `Q8I3Z1` exceeds both AFDB (2,700 aa) and AlphaFold 3 (5,120 tokens) cutoffs, and lineage-specific `N/K/D`-rich runs corrupt homology alignments [2,3,24,25]."
+      ],
+      "figure": {
+        "file": "fig5_pfe0570w_polyN.png",
+        "caption": "Figure 6. Binned asparagine (19.8% overall; peak 72.0% at N36) and charged K+D+E% (peak 86%) profiles plotted above the 26 homopolymeric poly-asparagine tracts, 18 coiled coils, 30 disordered regions, and 5 folded islands (MATH, TM, PUS-N, PUS-C, ARM/LRR) of P. falciparum PFE0570w (Q8I3Z1; 10,061 aa, 1.19 MDa) [7,9,24,25]."
+      }
+    },
+    {
+      "heading": "3.7 Synthesis and Hybrid Experimental-Computational Roadmap",
+      "paragraphs": [
+        "Table 2 and Table 3 separate two regimes in current structural biology: isolated globular domains and intact megadalton or chemically non-standard assemblies [1,2,11]. Modern deep-learning predictors handle canonical globular domains below 1,500 residues well when deep alignments exist, yet break down whenever a chain combines megadalton scale (`A0AB34IYJ6`, `A0A410P257`), polytopic non-model membranes (`A0A410P257`), dense O-glycosylation and liquid phase separation (`A0A514KHK2`), expanded genetic-code chalcogen chemistry (`A0A6I9ZNU3`, E. complanata SelenoP), or AT-biased amyloidogenic low-complexity repeats (`Q8I3Z1`) [2,3,11,13,16,18,20,25].",
+        "Progress on these five targets requires dropping whole-chain static folding in favor of the divide-and-conquer plan in Table 3 [2,26,27]. Excised globular domains under 1,500 residues, including PKZILLA-1 module `M1`, `A0A410P257` SecA or Tse3, `AgSp1` NTD and CTD caps, or codon-optimized `PFE0570w` MATH and Armadillo domains, can be modeled as isolated hypotheses and tested by X-ray crystallography or single-particle cryo-EM [2,13,14,19,25]. Intact megadalton complexes (`A0AB34IYJ6` and `A0A410P257`) are better targeted inside native cells using cryo-electron tomography (Cryo-ET) paired with cross-linking mass spectrometry (XL-MS) distance restraints, bypassing recombinant expression altogether [13,16,26,27]. Future folding models will need sub-quadratic attention scaling, explicit coarse-grained glycan ensembles, and quantum-mechanically parameterized selenocysteine (`U`) alphabets to cover these biological regimes [2,5,11,22]."
+      ]
+    }
+  ],
+  "conclusion": [
+    "Live negative-evidence auditing across UniProtKB, AlphaFold DB v6, RCSB PDB v2, and InterPro/Pfam confirms that intact atomic 3D structures do not exist, experimentally or computationally, for Prymnesium parvum PKZILLA-1 (A0AB34IYJ6), Candidatus Velamenicoccus archaeovorus 33-TM protein (A0A410P257), Argiope trifasciata aggregate spidroin 1 (A0A514KHK2), hyper-selenocysteine Selenoprotein P (A0A6I9ZNU3 and Elliptio complanata 132-Sec SelenoP), and Plasmodium falciparum PFE0570w (Q8I3Z1). Static UniProt cross-references alone cannot be trusted for unpredicted-proteome benchmarks because newly deposited AFDB fragments lag behind UniProt updates; live API verification paired with a positive control (P04637) is essential.",
+    "When atomic 3D coordinates are absent, residue-exact 1D/2D domain maps, Kyte-Doolittle hydropathy tracks, compositional density profiles, and pH-dependent ionization curves provide verifiable structural data without inventing 3D atoms. Experimental teams should restrict excised-domain crystallography, cryo-EM, and single-module co-folding to bounded globular islands while documenting the missing full-chain context, and pair native-cell cryo-electron tomography with cross-linking mass spectrometry to study megadalton enzymes and unculturable epibiont membrane assemblies in situ. Algorithm developers should prioritize sub-quadratic scaling past 40,000 residues, explicit dense O-glycan ensembles, and native selenocysteine electrostatics in future all-atom predictors."
+  ]
+}

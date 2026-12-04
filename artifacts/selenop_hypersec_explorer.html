@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hyper-Selenocysteine Selenoprotein P Explorer (A0A6I9ZNU3 &amp; E. complanata 132-Sec)</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0 select-none">
+  <div class="py-2 space-y-2.5 min-w-0">
+    <!-- Single Compact Control Row -->
+    <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 pb-2 border-b border-[var(--card-border)] text-xs">
+      <div class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap min-w-0">
+        <span class="font-semibold text-[var(--foreground)] mr-1">SelenoP:</span>
+        <button data-mode="FULL" class="mode-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] font-medium">A0A6I9ZNU3 (15 Sec)</button>
+        <button data-mode="CTERM" class="mode-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">C-Term 14-Sec Cluster</button>
+        <button data-mode="COMP" class="mode-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">E. complanata (132 Sec) Scale</button>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <label class="text-[var(--muted-foreground)] flex items-center gap-1.5">
+          pH
+          <input id="phSlider" type="range" min="4.0" max="9.5" step="0.1" value="7.4" class="w-20 accent-[var(--primary)]" />
+          <span id="phReadout" class="font-mono tabular-nums text-[var(--foreground)] w-7">7.4</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Live Henderson-Hasselbalch Ionization Strip (Sec pKa 5.2 vs Cys pKa 8.3) -->
+    <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+      <span id="viewSubtitle">Acinonyx jubatus SELENOP (UniProt A0A6I9ZNU3 · 391 aa · 15 U + 13 C · 0 PDB/AFDB models)</span>
+      <span id="ionReadout" class="font-mono tabular-nums text-[var(--foreground)]">Sec (R-Se⁻): 99.4% · Cys (R-S⁻): 11.2%</span>
+    </div>
+
+    <!-- Main Interactive Canvas -->
+    <canvas id="mainCanvas" class="w-full block rounded border border-[var(--card-border)] cursor-pointer" height="214"></canvas>
+
+    <!-- Legend + Hover/Click Inspector -->
+    <div class="pt-1.5 border-t border-[var(--card-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+      <div id="inspector" class="min-w-0 truncate text-[var(--foreground)]">
+        <span class="font-semibold">Hover or click any Sec (U), Cys (C), or domain:</span>
+        <span class="text-[var(--muted-foreground)]"> U59-Y-L-C62 redox active site + 14 C-terminal Sec residues (UCUHU, UQC, CSU, UQU, NUSU, UKU)</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 shrink-0 text-xs text-[var(--muted-foreground)]">
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:#ec4899"></span>Sec (U)</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:#06b6d4"></span>Cys (C)</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#10b981"></span>N-Glycan</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#3b82f6"></span>NTD Redox</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#8b5cf6"></span>CTD Sec-Rich</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SEQ_LEN = 391;
+    const U_POS = [59, 268, 287, 310, 312, 314, 328, 340, 353, 355, 362, 377, 379, 386, 388];
+    const C_POS = [12, 28, 62, 140, 168, 172, 175, 186, 291, 297, 311, 330, 338];
+    const NGLYC = [44, 83, 119, 174, 196, 376];
+    const DOMAINS = [
+      { s: 1, e: 21, n: 'Signal peptide', c: '#64748b', lbl: 'Sig' },
+      { s: 23, e: 254, n: 'Selenoprotein P N-terminal Thioredoxin-like Redox Domain (U59-Y-L-C62)', c: '#3b82f6', lbl: 'N-Terminal Redox Domain (23–254)' },
+      { s: 259, e: 390, n: 'Selenoprotein P C-terminal 14-Sec Selenium Transport Domain', c: '#8b5cf6', lbl: 'C-Terminal 14-Sec Domain (259–390)' }
+    ];
+    const DISORDERS = [
+      { s: 196, e: 281, n: 'Disordered His/Lys-rich heparin-binding linker (196–281)' },
+      { s: 362, e: 391, n: 'Disordered C-terminal Sec-rich tail (362–391)' }
+    ];
+    const MOTIFS = {
+      59: 'U59-Y-L-C62 (canonical thioredoxin-like redox active site)',
+      268: 'P-E-D-U268-D-M-P (linker-boundary Sec)',
+      287: 'K-K-L-U287-R-K-G-C291 (basic patch near Cys291)',
+      310: 'S-U310-C311-U312-H-U314 (dense UCUHU 3-Sec/1-Cys cluster)',
+      312: 'S-U310-C311-U312-H-U314 (central Sec in UCUHU cluster)',
+      314: 'S-U310-C311-U312-H-U314 (distal Sec in UCUHU cluster)',
+      328: 'I-T-U328-Q-C330 (UxC selenosulfide motif)',
+      340: 'C338-S-U340-Q-G (CxU selenosulfide motif)',
+      353: 'E-S-U353-Q-U355-R (UxU diselenide dyad)',
+      355: 'E-S-U353-Q-U355-R (UxU diselenide dyad)',
+      362: 'A-A-U362-H-A-I (unpaired selenolate site)',
+      377: 'N376-U377-S-U379 (UxU dyad overlapping N376-U-S glycan sequon)',
+      379: 'N376-U377-S-U379 (UxU dyad adjacent to N376 glycan sequon)',
+      386: 'K-M-U386-K-U388-P-S-Y (terminal UxU diselenide dyad)',
+      388: 'K-M-U386-K-U388-P-S-Y (terminal UxU diselenide dyad)'
+    };
+
+    const SPECIES = [
+      { name: 'Homo sapiens (P49908)', sec: 10, len: 381, note: '10 UGA codons · 2 SECIS · Excluded from AFDB' },
+      { name: 'Acinonyx jubatus (A0A6I9ZNU3)', sec: 15, len: 391, note: '15 UGA codons · UCUHU cluster · Excluded from AFDB' },
+      { name: 'Magallana gigas (Pacific oyster)', sec: 46, len: 480, note: '46 UGA codons · Truncated at UGA1 in automated UniProt' },
+      { name: 'Elliptio complanata (Freshwater mussel)', sec: 132, len: 582, note: '132 UGA codons · Sec is 2nd most abundant AA (JMB 2019)' }
+    ];
+
+    let mode = 'FULL';
+    let ph = 7.4;
+    let hitBoxes = [];
+
+    const canvas = document.getElementById('mainCanvas');
+    const phSlider = document.getElementById('phSlider');
+    const phReadout = document.getElementById('phReadout');
+    const ionReadout = document.getElementById('ionReadout');
+    const viewSubtitle = document.getElementById('viewSubtitle');
+    const inspector = document.getElementById('inspector');
+
+    function fracIonized(pH, pKa) {
+      return 1 / (1 + Math.pow(10, pKa - pH));
+    }
+
+    function pal() {
+      const cs = getComputedStyle(document.documentElement);
+      const isLight = document.documentElement.classList.contains('light');
+      return {
+        fg: cs.getPropertyValue('--foreground').trim() || (isLight ? '#111827' : '#f3f4f6'),
+        muted: cs.getPropertyValue('--muted-foreground').trim() || (isLight ? '#6b7280' : '#9ca3af'),
+        card: cs.getPropertyValue('--card').trim() || (isLight ? '#f9fafb' : '#18181b'),
+        border: cs.getPropertyValue('--border').trim() || (isLight ? '#d1d5db' : '#3f3f46'),
+        primary: cs.getPropertyValue('--primary').trim() || '#3b82f6',
+        isLight
+      };
+    }
+
+    function hiDPI(cssH) {
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.max(280, canvas.clientWidth || canvas.parentElement.clientWidth || 640);
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(cssH * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h: cssH };
+    }
+
+    function drawSequenceView(winStart, winEnd) {
+      const { ctx, w, h } = hiDPI(214);
+      const p = pal();
+      ctx.fillStyle = p.card;
+      ctx.fillRect(0, 0, w, h);
+      hitBoxes = [];
+
+      const secIon = fracIonized(ph, 5.2);
+      const cysIon = fracIonized(ph, 8.3);
+      const padX = 18;
+      const tw = w - padX * 2;
+      const span = winEnd - winStart;
+      const xOf = pos => padX + ((pos - winStart) / span) * tw;
+      const midY = 116;
+
+      // Top explanatory header
+      ctx.font = '12px sans-serif';
+      ctx.fillStyle = p.muted;
+      ctx.fillText(mode === 'FULL' ? 'Selenocysteine (U, pKa 5.2) pins above · Cysteine (C, pKa 8.3) pins below' : 'Zoomed C-Terminal 14-Sec Cluster (255–391 aa) · Potential Se-Se / Se-S redox pairings', padX, 18);
+
+      // Ruler ticks
+      const step = span <= 160 ? 20 : 50;
+      ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.strokeStyle = p.border;
+      ctx.lineWidth = 1;
+      for (let t = Math.ceil(winStart / step) * step; t <= winEnd; t += step) {
+        const tx = xOf(t);
+        ctx.beginPath(); ctx.moveTo(tx, h - 18); ctx.lineTo(tx, h - 12); ctx.stroke();
+        if (tx > 26 && tx < w - 26) {
+          ctx.textAlign = 'center';
+          ctx.fillStyle = p.muted;
+          ctx.fillText(String(t), tx, h - 3);
+        }
+      }
+      ctx.textAlign = 'left';
+
+      // Disordered backdrop bands
+      DISORDERS.forEach(dr => {
+        if (dr.e < winStart || dr.s > winEnd) return;
+        const x1 = Math.max(padX, xOf(dr.s));
+        const x2 = Math.min(padX + tw, xOf(dr.e));
+        ctx.fillStyle = p.isLight ? 'rgba(245,158,11,0.12)' : 'rgba(245,158,11,0.14)';
+        ctx.fillRect(x1, 30, x2 - x1, 152);
+        hitBoxes.push({ x1, y1: 30, x2, y2: 182, kind: 'disorder', item: dr });
+      });
+
+      // Backbone
+      ctx.strokeStyle = p.muted;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(padX, midY); ctx.lineTo(padX + tw, midY); ctx.stroke();
+
+      // Domains
+      DOMAINS.forEach(d => {
+        if (d.e < winStart || d.s > winEnd) return;
+        const x1 = Math.max(padX, xOf(d.s));
+        const x2 = Math.min(padX + tw, Math.max(x1 + 6, xOf(d.e)));
+        ctx.fillStyle = d.c;
+        ctx.globalAlpha = 0.88;
+        ctx.beginPath(); ctx.roundRect(x1, midY - 15, x2 - x1, 30, 5); ctx.fill();
+        ctx.globalAlpha = 1;
+        if (x2 - x1 >= 34) {
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 12px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(d.lbl, (x1 + x2) / 2, midY, x2 - x1 - 8);
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'alphabetic';
+        }
+        hitBoxes.push({ x1, y1: midY - 15, x2, y2: midY + 15, kind: 'domain', item: d });
+      });
+
+      // Schematic redox bridge arcs for key pairs (U59-C62, U310-U312-U314, U328-C330, C338-U340, U353-U355, U377-U379, U386-U388)
+      const pairs = [[59,62],[310,314],[328,330],[338,340],[353,355],[377,379],[386,388]];
+      ctx.strokeStyle = 'rgba(236,72,153,0.45)';
+      ctx.setLineDash([3, 2]);
+      ctx.lineWidth = 1.4;
+      pairs.forEach(([a, b]) => {
+        if (b < winStart || a > winEnd) return;
+        const xa = xOf(a), xb = xOf(b);
+        const cx = (xa + xb) / 2;
+        const rx = Math.max(5, (xb - xa) / 2);
+        ctx.beginPath();
+        ctx.arc(cx, midY - 56, rx, Math.PI, 0);
+        ctx.stroke();
+      });
+      ctx.setLineDash([]);
+
+      // N-glycosylation sequons (emerald diamonds below backbone)
+      NGLYC.forEach(pos => {
+        if (pos < winStart || pos > winEnd) return;
+        const x = xOf(pos);
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath(); ctx.moveTo(x, midY + 15); ctx.lineTo(x, midY + 46); ctx.stroke();
+        ctx.fillStyle = '#10b981';
+        ctx.beginPath();
+        ctx.moveTo(x, midY + 41); ctx.lineTo(x + 5, midY + 46); ctx.lineTo(x, midY + 51); ctx.lineTo(x - 5, midY + 46);
+        ctx.closePath(); ctx.fill();
+        hitBoxes.push({ x1: x - 6, y1: midY + 15, x2: x + 6, y2: midY + 53, kind: 'glyc', item: pos });
+      });
+
+      // Cysteine (C) pins below backbone (radius scales slightly with ionization)
+      C_POS.forEach(pos => {
+        if (pos < winStart || pos > winEnd) return;
+        const x = xOf(pos);
+        const py = midY + 34;
+        ctx.strokeStyle = '#06b6d4';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath(); ctx.moveTo(x, midY + 15); ctx.lineTo(x, py); ctx.stroke();
+        ctx.fillStyle = cysIon > 0.5 ? '#06b6d4' : p.card;
+        ctx.strokeStyle = '#06b6d4';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(x, py, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        hitBoxes.push({ x1: x - 6, y1: midY + 15, x2: x + 6, y2: py + 6, kind: 'cys', item: pos });
+      });
+
+      // Selenocysteine (U) pins above backbone (filled bright magenta when ionized R-Se-)
+      U_POS.forEach((pos, idx) => {
+        if (pos < winStart || pos > winEnd) return;
+        const x = xOf(pos);
+        const py = midY - 56;
+        ctx.strokeStyle = '#ec4899';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(x, midY - 15); ctx.lineTo(x, py); ctx.stroke();
+
+        // Glow halo proportional to selenolate ionization fraction
+        if (secIon > 0.25) {
+          ctx.fillStyle = `rgba(236,72,153,${(secIon * 0.28).toFixed(2)})`;
+          ctx.beginPath(); ctx.arc(x, py, 8.5, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = secIon > 0.5 ? '#ec4899' : p.card;
+        ctx.strokeStyle = '#ec4899';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(x, py, 4.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        // Crisp labels for zoomed view or spaced pins
+        if (mode === 'CTERM' || idx === 0 || idx === 1 || idx === 3 || idx === 14) {
+          ctx.fillStyle = p.fg;
+          ctx.font = 'bold 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+          ctx.textAlign = 'center';
+          const yOff = (mode === 'CTERM' && idx % 2 === 1) ? -22 : -10;
+          ctx.fillText(`U${pos}`, x, py + yOff);
+          ctx.textAlign = 'left';
+        }
+        hitBoxes.push({ x1: x - 7, y1: py - 8, x2: x + 7, y2: midY - 12, kind: 'sec', item: pos });
+      });
+    }
+
+    function drawComparisonView() {
+      const { ctx, w, h } = hiDPI(214);
+      const p = pal();
+      ctx.fillStyle = p.card;
+      ctx.fillRect(0, 0, w, h);
+      hitBoxes = [];
+
+      const padX = 14;
+      const barStart = Math.min(230, Math.max(135, w * 0.34));
+      const barMaxW = Math.max(80, w - barStart - 64);
+
+      ctx.font = '12px sans-serif';
+      ctx.fillStyle = p.muted;
+      ctx.fillText('In-Frame UGA → Selenocysteine (U) Expansion Across Metazoa (0/4 in AFDB or PDB)', padX, 18);
+
+      const rowH = 44;
+      SPECIES.forEach((sp, i) => {
+        const y = 32 + i * rowH;
+        // Species label
+        ctx.fillStyle = p.fg;
+        ctx.font = i === 3 ? 'bold 12px sans-serif' : '12px sans-serif';
+        ctx.fillText(sp.name, padX, y + 14, barStart - padX - 8);
+        ctx.fillStyle = p.muted;
+        ctx.font = '12px sans-serif';
+        ctx.fillText(sp.note, padX, y + 30, w - padX * 2);
+
+        // Bar proportional to Sec count (max 132)
+        const bw = Math.max(12, (sp.sec / 132) * barMaxW);
+        ctx.fillStyle = i === 3 ? '#ec4899' : (i === 1 ? '#8b5cf6' : '#3b82f6');
+        ctx.beginPath(); ctx.roundRect(barStart, y + 3, bw, 14, 3); ctx.fill();
+
+        // Value readout
+        ctx.fillStyle = p.fg;
+        ctx.font = 'bold 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillText(`${sp.sec} U`, barStart + bw + 6, y + 14);
+
+        hitBoxes.push({ x1: padX, y1: y, x2: w - padX, y2: y + rowH - 4, kind: 'species', item: sp });
+      });
+    }
+
+    function render() {
+      const secIon = fracIonized(ph, 5.2);
+      const cysIon = fracIonized(ph, 8.3);
+      phReadout.textContent = ph.toFixed(1);
+      ionReadout.textContent = `Sec (R-Se⁻): ${(secIon * 100).toFixed(1)}% · Cys (R-S⁻): ${(cysIon * 100).toFixed(1)}%`;
+
+      if (mode === 'FULL') {
+        viewSubtitle.textContent = 'Acinonyx jubatus SELENOP (UniProt A0A6I9ZNU3 · 391 aa · 15 U + 13 C · 0 PDB/AFDB models)';
+        drawSequenceView(1, SEQ_LEN);
+      } else if (mode === 'CTERM') {
+        viewSubtitle.textContent = 'Zoomed C-Terminal Transport Domain (255–391 aa · 14 Sec + 5 Cys in 137 residues)';
+        drawSequenceView(255, SEQ_LEN);
+      } else {
+        viewSubtitle.textContent = 'Evolutionary Expansion: Human (10 U) vs Cheetah (15 U) vs Oyster (46 U) vs E. complanata (132 U)';
+        drawComparisonView();
+      }
+    }
+
+    function inspect(hit) {
+      if (!hit) return;
+      const secIon = (fracIonized(ph, 5.2) * 100).toFixed(1);
+      const cysIon = (fracIonized(ph, 8.3) * 100).toFixed(1);
+      if (hit.kind === 'sec') {
+        const pos = hit.item;
+        inspector.innerHTML = `<span class="font-semibold">Selenocysteine U${pos} (Non-canonical 21st AA)</span> <span class="font-mono text-[var(--muted-foreground)]">[${MOTIFS[pos] || 'UGA-recoded Sec'} · ${secIon}% R-Se⁻ at pH ${ph.toFixed(1)}]</span>`;
+      } else if (hit.kind === 'cys') {
+        const pos = hit.item;
+        inspector.innerHTML = `<span class="font-semibold">Cysteine C${pos}</span> <span class="font-mono text-[var(--muted-foreground)]">[${cysIon}% R-S⁻ thiolate at pH ${ph.toFixed(1)} · potential Se-S selenosulfide partner]</span>`;
+      } else if (hit.kind === 'glyc') {
+        inspector.innerHTML = `<span class="font-semibold">N-Glycosylation Sequon N${hit.item}</span> <span class="text-[var(--muted-foreground)]">— Canonical N-X-S/T site (heterogeneous plasma glycosylation)</span>`;
+      } else if (hit.kind === 'domain') {
+        const d = hit.item;
+        inspector.innerHTML = `<span class="font-semibold">${d.n}</span> <span class="font-mono text-[var(--muted-foreground)]">[${d.s}–${d.e} aa · ${d.e - d.s + 1} aa]</span>`;
+      } else if (hit.kind === 'disorder') {
+        inspector.innerHTML = `<span class="font-semibold">${hit.item.n}</span>`;
+      } else if (hit.kind === 'species') {
+        const sp = hit.item;
+        inspector.innerHTML = `<span class="font-semibold">${sp.name}: ${sp.sec} Selenocysteines</span> <span class="text-[var(--muted-foreground)]">— ${sp.note}</span>`;
+      }
+    }
+
+    function findHit(mx, my) {
+      for (const order of ['sec', 'cys', 'glyc', 'domain', 'species', 'disorder']) {
+        for (let i = hitBoxes.length - 1; i >= 0; i--) {
+          const b = hitBoxes[i];
+          if (b.kind === order && mx >= b.x1 && mx <= b.x2 && my >= b.y1 && my <= b.y2) return b;
+        }
+      }
+      return null;
+    }
+
+    canvas.addEventListener('mousemove', e => {
+      const r = canvas.getBoundingClientRect();
+      const hit = findHit(e.clientX - r.left, e.clientY - r.top);
+      if (hit) inspect(hit);
+    });
+    canvas.addEventListener('click', e => {
+      const r = canvas.getBoundingClientRect();
+      const hit = findHit(e.clientX - r.left, e.clientY - r.top);
+      if (hit) inspect(hit);
+    });
+
+    phSlider.addEventListener('input', e => { ph = parseFloat(e.target.value); render(); });
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        mode = btn.dataset.mode;
+        document.querySelectorAll('.mode-btn').forEach(b => {
+          b.className = 'mode-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+        });
+        btn.className = 'mode-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] font-medium';
+        render();
+      });
+    });
+
+    window.addEventListener('resize', render);
+    window.addEventListener('themechange', render);
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>

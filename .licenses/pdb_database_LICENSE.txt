@@ -1,0 +1,2 @@
+Notice: Please review the RCSB PDB usage policy at https://www.rcsb.org/pages/usage-policy.
+Recorded Timestamp: 2026-12-02T16:01:00+07:00

@@ -1,0 +1,178 @@
+{
+  "filepath": "/Users/arli/.gemini/antigravity/brain/6e48719f-9fee-4451-8ea2-66479f05806b/scratch/manuscript_build/references.bib",
+  "total_entries": 28,
+  "valid_entries": 28,
+  "errors": [],
+  "warnings": [
+    {
+      "type": "page_range_format",
+      "field": "pages",
+      "value": "583-589",
+      "severity": "low",
+      "message": "Entry ref01: Page range uses single hyphen, should use -- (en-dash)",
+      "entry": "ref01"
+    },
+    {
+      "type": "page_range_format",
+      "field": "pages",
+      "value": "493-500",
+      "severity": "low",
+      "message": "Entry ref02: Page range uses single hyphen, should use -- (en-dash)",
+      "entry": "ref02"
+    },
+    {
+      "type": "page_range_format",
+      "field": "pages",
+      "value": "1123-1130",
+      "severity": "low",
+      "message": "Entry ref04: Page range uses single hyphen, should use -- (en-dash)",
+      "entry": "ref04"
+    },
+    {
+      "type": "page_range_format",
+      "field": "pages",
+      "value": "235-242",
+      "severity": "low",
+      "message": "Entry ref08: Page range uses single hyphen, should use -- (en-dash)",
+      "entry": "ref08"
+    },
+    {
+      "type": "page_range_format",
+      "field": "pages",
+      "value": "105-132",
+      "severity": "low",
+      "message": "Entry ref12: Page range uses single hyphen, should use -- (en-dash)",
+      "entry": "ref12"
+    },
+    {
+      "type": "page_range_format",
+      "field": "pages",
+      "value": "671-678",
+      "severity": "low",
+      "message": "Entry ref13: Page range uses single hyphen, should use -- (en-dash)",
+      "entry": "ref13"
+    },
+    {
+      "type": "page_range_format",
+      "field": "pages",
+      "value": "512-517",
+      "severity": "low",
+      "message": "Entry ref14: Page range uses single hyphen, should use -- (en-dash)",
+      "entry": "ref14"
+    },
+    {
+      "type": "page_range_format",
+      "field": "pages",
+      "value": "231-316",
+      "severity": "low",
+      "message": "Entry ref15: Page range uses single hyphen, should use -- (en-dash)",
+      "entry": "ref15"
+    },
+    {
+      "type": "page_range_format",
+      "field": "pages",
+      "value": "e02407-21",
+      "severity": "low",
+      "message": "Entry ref16: Page range uses single hyphen, should use -- (en-dash)",
+      "entry": "ref16"
+    },
+    {
+      "type": "page_range_format",
+      "field": "pages",
+      "value": "1181-1197",
+      "severity": "low",
+      "message": "Entry ref17: Page range uses single hyphen, should use -- (en-dash)",
+      "entry": "ref17"
+    },
+    {
+      "type": "page_range_format",
+      "field": "pages",
+      "value": "1909-1919",
+      "severity": "low",
+      "message": "Entry ref18: Page range uses single hyphen, should use -- (en-dash)",
+      "entry": "ref18"
+    },
+    {
+      "type": "page_range_format",
+      "field": "pages",
+      "value": "309-315",
+      "severity": "low",
+      "message": "Entry ref19: Page range uses single hyphen, should use -- (en-dash)",
+      "entry": "ref19"
+    },
+    {
+      "type": "page_range_format",
+      "field": "pages",
+      "value": "4381-4407",
+      "severity": "low",
+      "message": "Entry ref20: Page range uses single hyphen, should use -- (en-dash)",
+      "entry": "ref20"
+    },
+    {
+      "type": "page_range_format",
+      "field": "pages",
+      "value": "164-173",
+      "severity": "low",
+      "message": "Entry ref21: Page range uses single hyphen, should use -- (en-dash)",
+      "entry": "ref21"
+    },
+    {
+      "type": "page_range_format",
+      "field": "pages",
+      "value": "821-841",
+      "severity": "low",
+      "message": "Entry ref22: Page range uses single hyphen, should use -- (en-dash)",
+      "entry": "ref22"
+    },
+    {
+      "type": "page_range_format",
+      "field": "pages",
+      "value": "739-777",
+      "severity": "low",
+      "message": "Entry ref23: Page range uses single hyphen, should use -- (en-dash)",
+      "entry": "ref23"
+    },
+    {
+      "type": "page_range_format",
+      "field": "pages",
+      "value": "498-511",
+      "severity": "low",
+      "message": "Entry ref24: Page range uses single hyphen, should use -- (en-dash)",
+      "entry": "ref24"
+    },
+    {
+      "type": "page_range_format",
+      "field": "pages",
+      "value": "3243-3261",
+      "severity": "low",
+      "message": "Entry ref26: Page range uses single hyphen, should use -- (en-dash)",
+      "entry": "ref26"
+    },
+    {
+      "type": "page_range_format",
+      "field": "pages",
+      "value": "1000-1008",
+      "severity": "low",
+      "message": "Entry ref27: Page range uses single hyphen, should use -- (en-dash)",
+      "entry": "ref27"
+    },
+    {
+      "type": "page_range_format",
+      "field": "pages",
+      "value": "1065-1072",
+      "severity": "low",
+      "message": "Entry ref28: Page range uses single hyphen, should use -- (en-dash)",
+      "entry": "ref28"
+    }
+  ],
+  "duplicates": [],
+  "venue_standard_checked": null,
+  "min_count_checked": null,
+  "manuscript_results": {
+    "checked": false,
+    "manuscript_filepath": null,
+    "cited_keys": [],
+    "missing_keys": [],
+    "unused_keys": []
+  }
+}

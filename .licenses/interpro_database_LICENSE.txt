@@ -1,0 +1,2 @@
+Notice: Please review the InterPro and EMBL-EBI terms of use at https://www.ebi.ac.uk/interpro/ and https://www.ebi.ac.uk/about/terms-of-use/.
+Recorded Timestamp: 2026-12-02T16:44:00+07:00

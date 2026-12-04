@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A0A410P257 (Ca. Velamenicoccus archaeovorus) 33-TM &amp; Domain Explorer</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0 select-none">
+  <div class="py-2 space-y-2.5 min-w-0">
+    <!-- Single Compact Control Row -->
+    <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 pb-2 border-b border-[var(--card-border)] text-xs">
+      <div class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap min-w-0">
+        <span class="font-semibold text-[var(--foreground)] mr-1">A0A410P257 (39,677 aa):</span>
+        <button data-preset="9000,13750" class="preset-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] font-medium">TM1–16 + SecA</button>
+        <button data-preset="15600,21500" class="preset-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">TM17–33 + DnaJ</button>
+        <button data-preset="25200,32000" class="preset-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">Glycogen + Signaling</button>
+        <button data-preset="33800,39677" class="preset-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">Regulator + M48</button>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <label class="text-[var(--muted-foreground)] flex items-center gap-1.5">
+          Filter
+          <select id="typeFilter" class="bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] rounded px-1.5 py-0.5 text-xs">
+            <option value="ALL">All features (33 TM + 28 dom)</option>
+            <option value="TM">33 Transmembrane Helices</option>
+            <option value="CARB_LYT">Cell-wall / Glycosyl / M48</option>
+            <option value="TRANSLOC">SecA / ATP-grasp / Coils</option>
+            <option value="SIGNAL">Kinase / GGDEF / Regulator</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <!-- Track 1: Full 39,677 aa Overview + Kyte-Doolittle Hydropathy + AI Ceilings -->
+    <div class="space-y-1">
+      <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+        <span>Overview (1 – 39,677 aa · 4.38 MDa) + Kyte-Doolittle Hydropathy — <span class="underline decoration-dotted">drag to pan</span></span>
+        <span id="windowReadout" class="font-mono tabular-nums text-[var(--foreground)]">Window: 9,000 – 13,750 aa</span>
+      </div>
+      <canvas id="overviewCanvas" class="w-full block rounded border border-[var(--card-border)] cursor-ew-resize" height="72"></canvas>
+    </div>
+
+    <!-- Track 2: Zoomed Membrane-Bilayer Topology + Domain Architecture -->
+    <div class="space-y-1">
+      <canvas id="zoomCanvas" class="w-full block rounded border border-[var(--card-border)] cursor-pointer" height="142"></canvas>
+    </div>
+
+    <!-- Legend + Live Inspector -->
+    <div class="pt-1.5 border-t border-[var(--card-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+      <div id="inspector" class="min-w-0 truncate text-[var(--foreground)]">
+        <span class="font-semibold">Hover or click any TM helix or domain:</span>
+        <span class="text-[var(--muted-foreground)]"> 33 TM helices (4 bundles) · 28 Pfam/UniProt domains · 7 coiled coils · 15 disordered tracts · &gt;70% unannotated dark matter</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 shrink-0 text-xs text-[var(--muted-foreground)]">
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#f59e0b"></span>TM Helix</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#10b981"></span>Glycosyl/Lytic</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#3b82f6"></span>SecA/ATPase</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#8b5cf6"></span>Signaling</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#06b6d4"></span>Coiled-Coil</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DATA = {"len": 39677, "mw": 4383507, "signal": [1, 20], "tms": [{"s": 9183, "e": 9200, "i": 1}, {"s": 9212, "e": 9236, "i": 2}, {"s": 9512, "e": 9532, "i": 3}, {"s": 9624, "e": 9641, "i": 4}, {"s": 9653, "e": 9670, "i": 5}, {"s": 11148, "e": 11167, "i": 6}, {"s": 11215, "e": 11237, "i": 7}, {"s": 11243, "e": 11264, "i": 8}, {"s": 11284, "e": 11303, "i": 9}, {"s": 11309, "e": 11330, "i": 10}, {"s": 11342, "e": 11364, "i": 11}, {"s": 11370, "e": 11398, "i": 12}, {"s": 11430, "e": 11452, "i": 13}, {"s": 11458, "e": 11482, "i": 14}, {"s": 11489, "e": 11509, "i": 15}, {"s": 11587, "e": 11608, "i": 16}, {"s": 15780, "e": 15803, "i": 17}, {"s": 16371, "e": 16390, "i": 18}, {"s": 16396, "e": 16415, "i": 19}, {"s": 16422, "e": 16444, "i": 20}, {"s": 16450, "e": 16473, "i": 21}, {"s": 17220, "e": 17239, "i": 22}, {"s": 17245, "e": 17265, "i": 23}, {"s": 17357, "e": 17375, "i": 24}, {"s": 17381, "e": 17401, "i": 25}, {"s": 17408, "e": 17425, "i": 26}, {"s": 17437, "e": 17458, "i": 27}, {"s": 17479, "e": 17498, "i": 28}, {"s": 20038, "e": 20062, "i": 29}, {"s": 20082, "e": 20102, "i": 30}, {"s": 20114, "e": 20131, "i": 31}, {"s": 20137, "e": 20156, "i": 32}, {"s": 20484, "e": 20504, "i": 33}], "domains": [{"s": 3861, "e": 3894, "acc": "UniProt", "ipr": "IPR019734", "n": "TPR repeat", "c": "TRANSLOC"}, {"s": 7242, "e": 7346, "acc": "PF22115", "ipr": "IPR054338", "n": "T6SS Peptidoglycan muramidase Tse3", "c": "CARB_LYT"}, {"s": 9347, "e": 9535, "acc": "PF13632", "ipr": "IPR001173", "n": "Glycosyl transferase group 2", "c": "CARB_LYT"}, {"s": 10574, "e": 10677, "acc": "PF01043", "ipr": "IPR011130", "n": "SecA preprotein cross-linking domain", "c": "TRANSLOC"}, {"s": 10767, "e": 10929, "acc": "UniProt", "ipr": "IPR001650", "n": "SecA Helicase C-terminal ATPase", "c": "TRANSLOC"}, {"s": 11678, "e": 11774, "acc": "PF01464", "ipr": "IPR008258", "n": "Transglycosylase SLT domain", "c": "CARB_LYT"}, {"s": 20255, "e": 20314, "acc": "UniProt", "ipr": "IPR001623", "n": "DnaJ chaperone J-domain", "c": "TRANSLOC"}, {"s": 21149, "e": 21380, "acc": "PF14398", "ipr": "IPR026838", "n": "YheC/D-like ATP-grasp", "c": "TRANSLOC"}, {"s": 23796, "e": 23880, "acc": "PF12647", "ipr": "IPR024439", "n": "RNHCP domain", "c": "OTHER"}, {"s": 25449, "e": 25593, "acc": "PF21269", "ipr": "IPR049438", "n": "Trehalose synthase N-terminal", "c": "CARB_LYT"}, {"s": 26619, "e": 26761, "acc": "PF00625", "ipr": "IPR008145", "n": "Guanylate kinase", "c": "SIGNAL"}, {"s": 27013, "e": 27242, "acc": "PF08323", "ipr": "IPR013534", "n": "Starch/Glycogen synthase catalytic", "c": "CARB_LYT"}, {"s": 27300, "e": 27458, "acc": "PF00534", "ipr": "IPR001296", "n": "Glycosyl transferase group 1", "c": "CARB_LYT"}, {"s": 27683, "e": 27784, "acc": "PF02518", "ipr": "IPR003594", "n": "Histidine kinase ATPase", "c": "SIGNAL"}, {"s": 29399, "e": 29787, "acc": "PF06202", "ipr": "IPR032790", "n": "Amylo-alpha-1,6-glucosidase", "c": "CARB_LYT"}, {"s": 29839, "e": 30046, "acc": "PF31664", "ipr": "PF31664", "n": "GLGE alpha-1,4-glucan maltosyltransferase", "c": "CARB_LYT"}, {"s": 30650, "e": 30812, "acc": "PF00990", "ipr": "IPR000160", "n": "Diguanylate cyclase (GGDEF)", "c": "SIGNAL"}, {"s": 30915, "e": 31008, "acc": "PF12640", "ipr": "IPR063574", "n": "Peptide arginase FlmR/OhkR-like", "c": "OTHER"}, {"s": 31352, "e": 31545, "acc": "PF00702", "ipr": "IPR023214", "n": "HAD-like hydrolase", "c": "SIGNAL"}, {"s": 31654, "e": 31748, "acc": "PF00583", "ipr": "IPR000182", "n": "GNAT N-acetyltransferase", "c": "SIGNAL"}, {"s": 34037, "e": 34119, "acc": "PF03641", "ipr": "IPR031100", "n": "LOG-family lysine decarboxylase 1", "c": "OTHER"}, {"s": 34244, "e": 34344, "acc": "PF03641", "ipr": "IPR031100", "n": "LOG-family lysine decarboxylase 2", "c": "OTHER"}, {"s": 35716, "e": 35797, "acc": "PF00072", "ipr": "IPR001789", "n": "Response regulator receiver", "c": "SIGNAL"}, {"s": 35906, "e": 36006, "acc": "PF29244", "ipr": "IPR064046", "n": "ANTKMT methyltransferase", "c": "SIGNAL"}, {"s": 37811, "e": 37928, "acc": "PF01408", "ipr": "IPR000683", "n": "NAD-binding oxidoreductase", "c": "OTHER"}, {"s": 38265, "e": 38479, "acc": "PF01636", "ipr": "IPR002575", "n": "APH phosphotransferase", "c": "SIGNAL"}, {"s": 39158, "e": 39232, "acc": "PF01435", "ipr": "IPR001915", "n": "Peptidase M48 metalloprotease 1", "c": "CARB_LYT"}, {"s": 39255, "e": 39342, "acc": "PF01435", "ipr": "IPR001915", "n": "Peptidase M48 metalloprotease 2", "c": "CARB_LYT"}], "coils": [{"s": 2660, "e": 2724}, {"s": 3929, "e": 3982}, {"s": 10941, "e": 10968}, {"s": 12167, "e": 12243}, {"s": 12592, "e": 12640}, {"s": 12665, "e": 12787}, {"s": 13545, "e": 13579}], "disorders": [{"s": 5986, "e": 6031}, {"s": 6044, "e": 6101}, {"s": 7957, "e": 7983}, {"s": 8811, "e": 8845}, {"s": 17563, "e": 17606}, {"s": 20179, "e": 20229}, {"s": 20512, "e": 20590}, {"s": 23661, "e": 23749}, {"s": 24220, "e": 24239}, {"s": 24569, "e": 24617}, {"s": 28840, "e": 28860}, {"s": 32714, "e": 32765}, {"s": 33164, "e": 33197}, {"s": 34893, "e": 34924}, {"s": 39568, "e": 39590}], "sites": [{"p": 26625, "e": 26632, "aa": "G", "k": "BS", "d": "P-loop nucleotide binding motif (26625-26632)"}, {"p": 27024, "e": 27024, "aa": "K", "k": "BS", "d": "Glycogen synthase catalytic Lys27024"}, {"p": 35765, "e": 35765, "aa": "D", "k": "PTM", "d": "4-aspartylphosphate receiver phospho-site (Asp35765)"}], "kd": [1.68, 0.83, 0.98, 1.51, 1.27, 0.97, 0.71, 0.52, 1.13, 0.76, 0.68, 0.57, 0.44, 0.23, 0.49, 1.07, 0.54, 1.22, 0.38, 0.68, 0.76, 0.78, 0.98, 0.54, 0.19, 0.35, 0.02, -0.14, -0.19, 1.29, 0.88, 1.38, 0.99, 1.21, 1.35, 0.51, 1.24, 0.84, 0.57, 0.66, 0.68, 0.4, 0.93, 0.56, 0.12, 0.43, 0.93, 0.94, -0.03, 0.84, 0.78, 0.78, 0.38, 0.86, 0.85, 1.07, 0.75, 1.15, 0.57, 0.96, 0.65, 0.63, 0.92, 0.8, 0.51, 0.88, 0.53, 0.54, 0.33, 0.57, 0.83, 1.76, 0.76, 0.91, 0.53, 1.11, 1.33, 1.18, 0.17, 0.92, 0.68, 0.46, 0.9, 0.98, 0.74, 0.79, 0.96, 1.46, 1.53, 1.03, 0.93, 0.53, 1.56, 0.87, 1.32, 0.24, 1.6, 1.72, 0.63, 0.86, 1.27, 1.43, 0.77, 1.43, 0.67, 0.3, 1.02, 0.49, 0.82, 1.09, 0.63, 0.81, 2.48, 2.38, 2.26, 2.39, 2.25, 0.34, 0.66, 0.85, 0.35, 0.01, 0.5, 1.75, 1.56, 0.89, 0.81, 0.58, 0.51, 1.23, 0.69, 0.5, 0.29, 0.56, 0.77, 0.38, 0.38, -0.1, -0.07, 0.04, 0.43, 0.54, 0.57, 0.48, 0.85, 0.95, 0.77, 0.8, -0.13, 0.64, 0.6, 0.6, 0.54, 0.52, 0.93, 1.11, 1.07, 0.33, 0.55, 2.58, 0.74, 0.38, 1.21, 1.02, 0.53, 2.26, 1.15, 0.56, 0.33, 0.66, 1.05, 0.51, 0.87, 1.92, 1.84, 2.34, 1.96, 0.72, 0.83, 0.98, 0.62, 0.91, 1.4, 0.01, 0.79, 0.73, 0.69, 0.69, 1.45, 1.22, 0.39, 0.49, 0.45, 0.86, 0.73, 1.02, 1.44, 1.14, 1.66, 1.57, 0.17, 0.26, 2.46, 1.69, 0.77, 1.84, 1.9, 0.24, 1.03, 1.36, 0.51, 1.03, 0.32, 0.61, 0.73, 1.07, 0.83, 0.7, 0.67, 0.91, 1.4, 0.86, 0.79, 0.67, 0.42, 1.05, 0.89, 0.76, 1.43, 1.29, 0.59, 1.45, 1.22, 0.81, 0.73, 0.99, 0.45, 0.66, 0.74, 1.28, 1.08, 1.38, 0.75, 0.12, 0.87, 1.07, 1.08, 0.26, 0.83, 0.7, 0.67, 0.91, 1.4, 0.86, 0.79, 0.84, 1.34, 0.69, 0.85, 0.76, 0.65, 1.34, 1.19, 0.47, 1.57, 1.12, 0.37, 0.55, 0.95, 1.23, 0.75, 1.39, 0.51, 0.98, 0.91, 1.24, 1.04, 0.62, 0.71, 0.63, 1.37, 0.96, 0.27, 1.94, 0.86, 1.2, 0.68, 1.3, 1.17, 1.06, 0.51, 0.63, 0.96, 0.81, 1.11, 0.77, 1.27, 1.29, 1.14, 0.95, 1.16, 0.82, 0.9, 1.22, 0.66, 0.84, 0.96, 0.95, 2.21, 1.39, 0.68, 0.78, 1.06, 1.19, 0.77, 0.67, 0.86, 1.08, 0.63, 0.51, 1.12, 1.36, 0.44, 1.04, 0.08, 0.67, 0.34, 0.45, 1.23, 0.62, 0.25, 0.83, 0.78, 0.87, 0.51, 0.58, 1.08, 1.25, 0.78, 0.07, 1.15, 0.77, 1.19, 0.83, 0.88, 1.42, 0.71, 1.11, 1.02, 1.24, 1.01, 1.07, 0.83, 1.63, 1.41, 1.05, 0.86, 0.16, 1.19, 0.94, 1.26, 1.17, 0.76, 0.97, 0.88, 0.99, 1.04, 0.97, 1.22, 0.69, 0.25, 0.72, 1.35, 0.37, 1.44, 0.85, 0.16, 0.83, 1.32, 1.03, 0.69, 1.27, 0.8, 1.06, 0.81, 0.33, 0.63, 0.74, 0.96, 0.75, 0.81, 0.99, 0.47, 0.57, 0.91, 0.67, 0.71, 0.79, 1.03, 1.03]};
+
+    const SEQ_LEN = DATA.len;
+    const CAT_COLORS = {
+      CARB_LYT: '#10b981',
+      TRANSLOC: '#3b82f6',
+      SIGNAL: '#8b5cf6',
+      OTHER: '#ec4899'
+    };
+
+    const SHORT = n => {
+      if (n.includes('Tse3')) return 'Tse3';
+      if (n.includes('group 2')) return 'GT2';
+      if (n.includes('group 1')) return 'GT1';
+      if (n.includes('cross-linking')) return 'SecA-PPXD';
+      if (n.includes('Helicase')) return 'SecA-C';
+      if (n.includes('SLT')) return 'SLT';
+      if (n.includes('DnaJ')) return 'DnaJ';
+      if (n.includes('ATP-grasp')) return 'ATP-grasp';
+      if (n.includes('Trehalose')) return 'TreT';
+      if (n.includes('Guanylate')) return 'GK';
+      if (n.includes('Starch')) return 'GlgA';
+      if (n.includes('Histidine')) return 'HisK';
+      if (n.includes('Amylo')) return 'GDE';
+      if (n.includes('GLGE')) return 'GlgE';
+      if (n.includes('GGDEF')) return 'GGDEF';
+      if (n.includes('FlmR')) return 'FlmR';
+      if (n.includes('HAD')) return 'HAD';
+      if (n.includes('GNAT')) return 'GNAT';
+      if (n.includes('lysine')) return 'LOG';
+      if (n.includes('Response')) return 'REC';
+      if (n.includes('ANTKMT')) return 'MTase';
+      if (n.includes('Oxidoreductase')) return 'OxRed';
+      if (n.includes('Phosphotransferase')) return 'APH';
+      if (n.includes('M48')) return 'M48';
+      return n.slice(0, 7);
+    };
+
+    let winStart = 9000;
+    let winEnd = 13750;
+    let activeFilter = 'ALL';
+    let hitBoxes = [];
+    let selectedItem = null;
+
+    const ovCanvas = document.getElementById('overviewCanvas');
+    const zmCanvas = document.getElementById('zoomCanvas');
+    const winReadout = document.getElementById('windowReadout');
+    const inspector = document.getElementById('inspector');
+
+    function pal() {
+      const cs = getComputedStyle(document.documentElement);
+      const isLight = document.documentElement.classList.contains('light');
+      return {
+        fg: cs.getPropertyValue('--foreground').trim() || (isLight ? '#111827' : '#f3f4f6'),
+        muted: cs.getPropertyValue('--muted-foreground').trim() || (isLight ? '#6b7280' : '#9ca3af'),
+        card: cs.getPropertyValue('--card').trim() || (isLight ? '#f9fafb' : '#18181b'),
+        border: cs.getPropertyValue('--border').trim() || (isLight ? '#d1d5db' : '#3f3f46'),
+        primary: cs.getPropertyValue('--primary').trim() || '#3b82f6',
+        isLight
+      };
+    }
+
+    function hiDPI(canvas, cssH) {
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.max(280, canvas.clientWidth || canvas.parentElement.clientWidth || 640);
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(cssH * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h: cssH };
+    }
+
+    function showDom(d) {
+      if (activeFilter === 'ALL') return true;
+      if (activeFilter === 'TM') return false;
+      return d.c === activeFilter;
+    }
+
+    function drawOverview() {
+      const { ctx, w, h } = hiDPI(ovCanvas, 72);
+      const p = pal();
+      ctx.fillStyle = p.card;
+      ctx.fillRect(0, 0, w, h);
+
+      const padX = 10;
+      const tw = w - padX * 2;
+      const xOf = pos => padX + (pos / SEQ_LEN) * tw;
+
+      // Ceiling markers
+      ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace';
+      [2700, 5120, 34350].forEach(aa => {
+        const cx = xOf(aa);
+        ctx.strokeStyle = p.border;
+        ctx.setLineDash([2, 2]);
+        ctx.beginPath(); ctx.moveTo(cx, 3); ctx.lineTo(cx, h - 4); ctx.stroke();
+        ctx.setLineDash([]);
+      });
+      ctx.fillStyle = p.muted;
+      ctx.textBaseline = 'top';
+      if (w >= 500) ctx.fillText('AFDB 2.7k', xOf(2700) + 3, 3);
+      ctx.fillText('AF3 5.1k', xOf(5120) + 3, w >= 500 ? 15 : 3);
+      ctx.textAlign = 'right';
+      ctx.fillText('Titin 34.4k', xOf(34350) - 4, 3);
+      ctx.textAlign = 'left';
+
+      // Kyte-Doolittle hydropathy curve along bottom half
+      const kdTop = 28, kdBot = 66;
+      const kdMin = -0.3, kdMax = 2.7;
+      const yKd = v => kdBot - ((v - kdMin) / (kdMax - kdMin)) * (kdBot - kdTop);
+
+      // Hydropathy threshold line KD=1.6
+      const yThresh = yKd(1.6);
+      ctx.strokeStyle = 'rgba(245,158,11,0.35)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(padX, yThresh); ctx.lineTo(padX + tw, yThresh); ctx.stroke();
+
+      ctx.beginPath();
+      DATA.kd.forEach((v, i) => {
+        const x = padX + ((i + 0.5) / DATA.kd.length) * tw;
+        const y = yKd(v);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = p.isLight ? 'rgba(100,116,139,0.55)' : 'rgba(148,163,184,0.55)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      // TM ticks on overview
+      DATA.tms.forEach(tm => {
+        const x = xOf((tm.s + tm.e) / 2);
+        ctx.globalAlpha = (activeFilter === 'ALL' || activeFilter === 'TM') ? 0.95 : 0.2;
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(x - 1, 30, 2.2, 24);
+      });
+
+      // Domain ticks on overview
+      DATA.domains.forEach(d => {
+        const x1 = xOf(d.s);
+        const x2 = Math.max(x1 + 2.2, xOf(d.e));
+        ctx.globalAlpha = showDom(d) ? 0.95 : 0.18;
+        ctx.fillStyle = CAT_COLORS[d.c] || '#64748b';
+        ctx.fillRect(x1, 44, x2 - x1, 12);
+      });
+      ctx.globalAlpha = 1;
+
+      // Active brush
+      const bx1 = xOf(winStart);
+      const bx2 = Math.max(bx1 + 8, xOf(winEnd));
+      ctx.fillStyle = p.isLight ? 'rgba(59,130,246,0.16)' : 'rgba(96,165,250,0.20)';
+      ctx.fillRect(bx1, 27, bx2 - bx1, 41);
+      ctx.strokeStyle = p.primary;
+      ctx.lineWidth = 1.75;
+      ctx.strokeRect(bx1, 27, bx2 - bx1, 41);
+
+      winReadout.textContent = `Window: ${Math.round(winStart).toLocaleString()} – ${Math.round(winEnd).toLocaleString()} aa`;
+    }
+
+    function drawZoom() {
+      const { ctx, w, h } = hiDPI(zmCanvas, 142);
+      const p = pal();
+      ctx.fillStyle = p.card;
+      ctx.fillRect(0, 0, w, h);
+
+      hitBoxes = [];
+      const padX = 12;
+      const tw = w - padX * 2;
+      const span = Math.max(400, winEnd - winStart);
+      const xOf = pos => padX + ((pos - winStart) / span) * tw;
+
+      // Schematic Lipid Bilayer Band across middle
+      const memTop = 44, memBot = 96, midY = 70;
+      ctx.fillStyle = p.isLight ? 'rgba(245,158,11,0.09)' : 'rgba(245,158,11,0.11)';
+      ctx.fillRect(padX, memTop, tw, memBot - memTop);
+      ctx.strokeStyle = p.isLight ? 'rgba(245,158,11,0.35)' : 'rgba(245,158,11,0.40)';
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(padX, memTop); ctx.lineTo(padX + tw, memTop);
+      ctx.moveTo(padX, memBot); ctx.lineTo(padX + tw, memBot);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.font = '12px sans-serif';
+      ctx.fillStyle = p.muted;
+      ctx.fillText('Extracellular / Periplasmic Face', padX + 4, 16);
+      ctx.fillText('Cytoplasmic Face', padX + 4, h - 24);
+      ctx.textAlign = 'right';
+      ctx.fillText('Lipid Bilayer (33 TM Helices)', padX + tw - 4, memTop - 4);
+      ctx.textAlign = 'left';
+
+      // Residue ruler
+      const step = span <= 2500 ? 250 : span <= 6000 ? 500 : 1000;
+      const firstTick = Math.ceil(winStart / step) * step;
+      ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.strokeStyle = p.border;
+      ctx.lineWidth = 1;
+      for (let t = firstTick; t <= winEnd; t += step) {
+        const tx = xOf(t);
+        ctx.beginPath(); ctx.moveTo(tx, h - 16); ctx.lineTo(tx, h - 11); ctx.stroke();
+        if (tx > 36 && tx < w - 36) {
+          ctx.textAlign = 'center';
+          ctx.fillStyle = p.muted;
+          ctx.fillText(t.toLocaleString(), tx, h - 2);
+        }
+      }
+      ctx.textAlign = 'left';
+
+      // Backbone line
+      ctx.strokeStyle = p.muted;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(padX, midY); ctx.lineTo(padX + tw, midY); ctx.stroke();
+
+      // Disordered tracts (subtle hatched bars on backbone)
+      DATA.disorders.forEach(dr => {
+        if (dr.e < winStart || dr.s > winEnd) return;
+        const x1 = Math.max(padX, xOf(dr.s));
+        const x2 = Math.min(padX + tw, Math.max(x1 + 3, xOf(dr.e)));
+        ctx.fillStyle = p.isLight ? 'rgba(100,116,139,0.28)' : 'rgba(148,163,184,0.32)';
+        ctx.fillRect(x1, midY - 4, x2 - x1, 8);
+        hitBoxes.push({ x1, y1: midY - 6, x2, y2: midY + 6, kind: 'disorder', item: dr });
+      });
+
+      // Coiled-coil stalks
+      DATA.coils.forEach((cc, idx) => {
+        if (cc.e < winStart || cc.s > winEnd) return;
+        const x1 = Math.max(padX, xOf(cc.s));
+        const x2 = Math.min(padX + tw, Math.max(x1 + 5, xOf(cc.e)));
+        const active = activeFilter === 'ALL' || activeFilter === 'TRANSLOC';
+        ctx.globalAlpha = active ? 0.92 : 0.2;
+        ctx.fillStyle = '#06b6d4';
+        ctx.beginPath(); ctx.roundRect(x1, 22, x2 - x1, 16, 3); ctx.fill();
+        hitBoxes.push({ x1, y1: 22, x2, y2: 38, kind: 'coil', item: { ...cc, i: idx + 1 } });
+      });
+      ctx.globalAlpha = 1;
+
+      // 33 Transmembrane helices piercing the lipid bilayer
+      DATA.tms.forEach(tm => {
+        if (tm.e < winStart || tm.s > winEnd) return;
+        const x1 = Math.max(padX, xOf(tm.s));
+        const x2 = Math.min(padX + tw, Math.max(x1 + 5, xOf(tm.e)));
+        const active = activeFilter === 'ALL' || activeFilter === 'TM';
+        const isSel = selectedItem === tm;
+        ctx.globalAlpha = active ? 0.95 : 0.2;
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath(); ctx.roundRect(x1, memTop - 3, x2 - x1, memBot - memTop + 6, 3); ctx.fill();
+        if (isSel) { ctx.strokeStyle = p.fg; ctx.lineWidth = 2; ctx.stroke(); }
+        hitBoxes.push({ x1: x1 - 2, y1: memTop - 3, x2: x2 + 2, y2: memBot + 3, kind: 'tm', item: tm });
+      });
+      ctx.globalAlpha = 1;
+
+      // Pfam / UniProt domains
+      DATA.domains.forEach(d => {
+        if (d.e < winStart || d.s > winEnd) return;
+        const x1 = Math.max(padX, xOf(d.s));
+        const x2 = Math.min(padX + tw, Math.max(x1 + 6, xOf(d.e)));
+        const active = showDom(d);
+        const isSel = selectedItem === d;
+        ctx.globalAlpha = active ? 0.96 : 0.18;
+        ctx.fillStyle = CAT_COLORS[d.c] || '#64748b';
+        const bh = 28;
+        const by = midY - bh / 2;
+        ctx.beginPath(); ctx.roundRect(x1, by, x2 - x1, bh, 4); ctx.fill();
+        if (isSel) { ctx.strokeStyle = p.fg; ctx.lineWidth = 2; ctx.stroke(); }
+        if (x2 - x1 >= 26 && active) {
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 12px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(SHORT(d.n), (x1 + x2) / 2, midY, x2 - x1 - 4);
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'alphabetic';
+        }
+        hitBoxes.push({ x1, y1: by, x2, y2: by + bh, kind: 'domain', item: d });
+      });
+      ctx.globalAlpha = 1;
+
+      // Binding & PTM site pins
+      DATA.sites.forEach(st => {
+        if (st.p < winStart || st.p > winEnd) return;
+        const sx = xOf(st.p);
+        const pinY = st.k === 'PTM' ? 24 : 114;
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(sx, midY); ctx.lineTo(sx, pinY); ctx.stroke();
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath(); ctx.arc(sx, pinY, 4, 0, Math.PI * 2); ctx.fill();
+        hitBoxes.push({ x1: sx - 7, y1: Math.min(midY, pinY) - 6, x2: sx + 7, y2: Math.max(midY, pinY) + 6, kind: 'site', item: st });
+      });
+    }
+
+    function render() { drawOverview(); drawZoom(); }
+
+    function inspect(hit) {
+      if (!hit) return;
+      if (hit.kind === 'tm') {
+        const tm = hit.item;
+        inspector.innerHTML = `<span class="font-semibold">Transmembrane Helix TM${tm.i}</span> <span class="font-mono text-[var(--muted-foreground)]">[${tm.s.toLocaleString()}–${tm.e.toLocaleString()} aa · ${tm.e - tm.s + 1} aa · Helical lipid-bilayer span]</span>`;
+      } else if (hit.kind === 'domain') {
+        const d = hit.item;
+        inspector.innerHTML = `<span class="font-semibold">${d.n}</span> <span class="font-mono text-[var(--muted-foreground)]">[${d.acc} / ${d.ipr} · ${d.s.toLocaleString()}–${d.e.toLocaleString()} aa · ${d.e - d.s + 1} aa]</span>`;
+      } else if (hit.kind === 'coil') {
+        const c = hit.item;
+        inspector.innerHTML = `<span class="font-semibold">Coiled-Coil Stalk #${c.i}</span> <span class="font-mono text-[var(--muted-foreground)]">[${c.s.toLocaleString()}–${c.e.toLocaleString()} aa · ${c.e - c.s + 1} aa]</span>`;
+      } else if (hit.kind === 'disorder') {
+        const dr = hit.item;
+        inspector.innerHTML = `<span class="font-semibold">Intrinsically Disordered Region</span> <span class="font-mono text-[var(--muted-foreground)]">[${dr.s.toLocaleString()}–${dr.e.toLocaleString()} aa · ${dr.e - dr.s + 1} aa]</span>`;
+      } else if (hit.kind === 'site') {
+        const s = hit.item;
+        inspector.innerHTML = `<span class="font-semibold">${s.k === 'PTM' ? 'Phosphorylation Site' : 'Binding Site'}: ${s.aa}${s.p.toLocaleString()}</span> <span class="text-[var(--muted-foreground)]">— ${s.d}</span>`;
+      }
+    }
+
+    function findHit(mx, my) {
+      for (const order of ['site', 'domain', 'tm', 'coil', 'disorder']) {
+        for (let i = hitBoxes.length - 1; i >= 0; i--) {
+          const b = hitBoxes[i];
+          if (b.kind === order && mx >= b.x1 && mx <= b.x2 && my >= b.y1 && my <= b.y2) return b;
+        }
+      }
+      return null;
+    }
+
+    zmCanvas.addEventListener('mousemove', e => {
+      const r = zmCanvas.getBoundingClientRect();
+      const hit = findHit(e.clientX - r.left, e.clientY - r.top);
+      if (hit) inspect(hit);
+    });
+    zmCanvas.addEventListener('click', e => {
+      const r = zmCanvas.getBoundingClientRect();
+      const hit = findHit(e.clientX - r.left, e.clientY - r.top);
+      selectedItem = hit ? hit.item : null;
+      if (hit) inspect(hit);
+      drawZoom();
+    });
+    zmCanvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      const r = zmCanvas.getBoundingClientRect();
+      const frac = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+      const curSpan = winEnd - winStart;
+      const nextSpan = Math.min(SEQ_LEN, Math.max(600, curSpan * (e.deltaY > 0 ? 1.22 : 0.82)));
+      const anchor = winStart + frac * curSpan;
+      winStart = Math.max(1, anchor - frac * nextSpan);
+      winEnd = Math.min(SEQ_LEN, winStart + nextSpan);
+      if (winEnd - winStart < nextSpan) winStart = Math.max(1, winEnd - nextSpan);
+      render();
+    }, { passive: false });
+
+    let dragging = false;
+    function panOverview(clientX) {
+      const r = ovCanvas.getBoundingClientRect();
+      const frac = Math.min(1, Math.max(0, (clientX - r.left - 10) / (r.width - 20)));
+      const center = frac * SEQ_LEN;
+      const span = winEnd - winStart;
+      winStart = Math.max(1, Math.min(SEQ_LEN - span, center - span / 2));
+      winEnd = winStart + span;
+      render();
+    }
+    ovCanvas.addEventListener('pointerdown', e => { dragging = true; ovCanvas.setPointerCapture(e.pointerId); panOverview(e.clientX); });
+    ovCanvas.addEventListener('pointermove', e => { if (dragging) panOverview(e.clientX); });
+    ovCanvas.addEventListener('pointerup', () => { dragging = false; });
+
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const [s, e] = btn.dataset.preset.split(',').map(Number);
+        winStart = s; winEnd = e;
+        document.querySelectorAll('.preset-btn').forEach(b => {
+          b.className = 'preset-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+        });
+        btn.className = 'preset-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] font-medium';
+        render();
+      });
+    });
+
+    document.getElementById('typeFilter').addEventListener('change', e => { activeFilter = e.target.value; render(); });
+    window.addEventListener('resize', render);
+    window.addEventListener('themechange', render);
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>

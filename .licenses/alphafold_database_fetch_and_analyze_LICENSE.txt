@@ -1,0 +1,2 @@
+Notice: Please review the AlphaFold Protein Structure Database terms of use at https://alphafold.ebi.ac.uk/.
+Recorded Timestamp: 2026-12-02T16:01:00+07:00
